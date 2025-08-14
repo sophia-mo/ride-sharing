@@ -1,0 +1,63 @@
+@startuml Ride Sharing Domain Model
+skinparam linetype ortho
+skinparam nodesep 100
+skinparam ranksep 100
+hide empty methods
+hide circle
+
+'Conceptual Classes
+
+class User {
+    name
+    email
+    password
+    role
+}
+
+class Driver {}
+
+class Rider {}
+
+class DriverAvailability {
+    dayOfWeek
+    startTime
+    endTime
+}
+
+class Ride {
+    pickupLocation
+    destination
+    fareEstimate
+    requestedAt
+    status
+}
+
+class Postcode {
+    code
+    area
+}
+
+class Wallet {
+    balance
+}
+
+class PaymentRecord {
+    amount
+    paidAt
+}
+
+
+'Associations
+
+User <|-- Driver
+User <|-- Rider
+
+User "1" -left- "1" Wallet : owns >
+User "1" -right- "0..*" Ride : has >
+
+Driver "1" -- "0..*" DriverAvailability : configures >
+
+Ride "1" -- "0..1" PaymentRecord : generates >
+Ride "1" -right- "2" Postcode : uses >
+
+@enduml
