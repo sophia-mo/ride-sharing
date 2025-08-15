@@ -16,9 +16,12 @@ README.md
 ```
 
 ### Team Info
-| Name | Email | Student ID | Unimelb Username | Github Username |
-| ---- | ----- | ---------- | ---------------- | --------------- |
-|      |       |            |                  |                 |
+| Name | Student ID | Unimelb Username | GitHub Username | Email |
+| ---- | ---------- | ---------------- | --------------- | ----- |
+| Mo Chen | 1453286 | mcc3 | sophia-mo | mcc3@student.unimelb.edu.au |
+| Justin Zhang| 1153289| SHENGYEZ | Justinalovado | shengyez@student.unimelb.edu.au |
+| Gaoyuan Hao| 1245722| gaoyuanh | BlueTriangleG | gaoyuanh@student.unimelb.edu.au |
+|Xin Zhou| 1445951 | xzzho10 |XinZhou0417|xzzho10@student.unimelb.edu.au|
 
 ## Deployed App
 [Coming soon...]()
