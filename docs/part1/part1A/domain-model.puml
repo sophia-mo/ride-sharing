@@ -49,13 +49,15 @@ class PaymentRecord {
 
 'Associations
 
-User <|-- Driver
-User <|-- Rider
+User <|-right- Driver
+User <|-right- Rider
 
 User "1" -left- "1" Wallet : owns >
-User "1" -right- "0..*" Ride : has >
+Rider "1" - "0..*" Ride : requests >
+Driver "0..1" -- "0..*" Ride : accepts >
 
-Driver "1" -- "0..*" DriverAvailability : configures >
+
+Driver "1" -right- "0..*" DriverAvailability : configures >
 
 Ride "1" -- "0..1" PaymentRecord : generates >
 Ride "1" -right- "2" Postcode : uses >
