@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gang of Four - Driver Availability (Part 1B)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .availability-list {
+            margin-top: 20px;
+        }
+        .availability-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        h2 {
+            color: #666;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 5px;
+        }
+        .demo-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gang of Four - Driver Availability System</h1>
+        <div class="demo-note">
+            <strong>Part 1B Demo:</strong> This is a test interface for the Driver Availability functionality.
+            The React frontend will replace this in the full implementation.
+        </div>
+
+        <h2>Set Driver Availability</h2>
+        <form id="availabilityForm">
+            <div class="form-group">
+                <label for="driverId">Driver ID:</label>
+                <input type="text" id="driverId" name="driverId" value="driver-001" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="dayOfWeek">Day of Week:</label>
+                <select id="dayOfWeek" name="dayOfWeek" required>
+                    <option value="">Select a day</option>
+                    <option value="MONDAY">Monday</option>
+                    <option value="TUESDAY">Tuesday</option>
+                    <option value="WEDNESDAY">Wednesday</option>
+                    <option value="THURSDAY">Thursday</option>
+                    <option value="FRIDAY">Friday</option>
+                    <option value="SATURDAY">Saturday</option>
+                    <option value="SUNDAY">Sunday</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="startTime">Start Time (HH:mm):</label>
+                <input type="time" id="startTime" name="startTime" value="09:00" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="endTime">End Time (HH:mm):</label>
+                <input type="time" id="endTime" name="endTime" value="17:00" required>
+            </div>
+            
+            <button type="submit">Set Availability</button>
+            <button type="button" onclick="loadAvailabilities()">Load Availabilities</button>
+            <button type="button" onclick="clearAll()">Clear All</button>
+        </form>
+
+        <div id="message"></div>
+        
+        <h2>Current Availabilities</h2>
+        <div id="availabilityList" class="availability-list">
+            <p>Click "Load Availabilities" to view current schedule.</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/driver-availability';
+
+        // Set availability
+        document.getElementById('availabilityForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const params = new URLSearchParams(formData);
+            
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: params
+                });
+                
+                const result = await response.json();
+                showMessage(result.success ? 'success' : 'error', 
+                           result.success ? result.message : result.error);
+                
+                if (result.success) {
+                    loadAvailabilities();
+                }
+            } catch (error) {
+                showMessage('error', 'Network error: ' + error.message);
+            }
+        });
+
+        // Load availabilities
+        async function loadAvailabilities() {
+            const driverId = document.getElementById('driverId').value;
+            if (!driverId) {
+                showMessage('error', 'Please enter a Driver ID');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayAvailabilities(result.data);
+                    showMessage('success', result.message);
+                } else {
+                    showMessage('error', result.error);
+                }
+            } catch (error) {
+                showMessage('error', 'Network error: ' + error.message);
+            }
+        }
+
+        // Clear all availabilities
+        async function clearAll() {
+            const driverId = document.getElementById('driverId').value;
+            if (!driverId) {
+                showMessage('error', 'Please enter a Driver ID');
+                return;
+            }
+            
+            if (!confirm('Are you sure you want to clear all availabilities for this driver?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}&action=clear-all`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                
+                showMessage(result.success ? 'success' : 'error', 
+                           result.success ? result.message : result.error);
+                
+                if (result.success) {
+                    loadAvailabilities();
+                }
+            } catch (error) {
+                showMessage('error', 'Network error: ' + error.message);
+            }
+        }
+
+        // Display availabilities
+        function displayAvailabilities(availabilities) {
+            const listDiv = document.getElementById('availabilityList');
+            
+            if (!availabilities || availabilities.length === 0) {
+                listDiv.innerHTML = '<p>No availabilities set for this driver.</p>';
+                return;
+            }
+            
+            let html = '';
+            availabilities.forEach(availability => {
+                html += `
+                    <div class="availability-item">
+                        <strong>${availability.dayOfWeek}</strong>: 
+                        ${availability.startTime} - ${availability.endTime}
+                        (${availability.durationHours} hours)
+                        <br><small>ID: ${availability.id}</small>
+                    </div>
+                `;
+            });
+            
+            listDiv.innerHTML = html;
+        }
+
+        // Show message
+        function showMessage(type, message) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = message;
+            
+            setTimeout(() => {
+                messageDiv.className = 'message';
+                messageDiv.textContent = '';
+            }, 5000);
+        }
+
+        // Load availabilities on page load
+        window.addEventListener('load', function() {
+            loadAvailabilities();
+        });
+    </script>
+</body>
+</html>
