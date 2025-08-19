@@ -87,3 +87,8 @@ temp/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Database files
+gof.db
+
+target/
