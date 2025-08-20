@@ -1,15 +1,14 @@
 package gofback.service;
 
-import gofback.datasource.DriverAvailabilityDAO;
-import gofback.domain.DriverAvailability;
-import gofback.domain.DayOfWeek;
-import gofback.domain.TimeSlot;
-
 import java.util.List;
+
+import gofback.datasource.DriverAvailabilityDAO;
+import gofback.domain.DayOfWeek;
+import gofback.domain.DriverAvailability;
+import gofback.domain.TimeSlot;
 
 /**
  * Service layer for Driver Availability business logic coordination.
- * Part 1B - Service Layer in layered architecture
  */
 public class DriverAvailabilityService {
     

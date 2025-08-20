@@ -2,8 +2,7 @@ package gofback.domain;
 
 /**
  * Rich Domain Object representing a Driver with business behavior.
- * Part 1B - Domain Model Pattern implementation
- */
+*/
 public class Driver {
     private String userId;
     private String licenseNumber;

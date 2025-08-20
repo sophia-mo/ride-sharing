@@ -2,7 +2,6 @@ package gofback.domain;
 
 /**
  * Enum representing days of the week for driver availability scheduling.
- * Part 1B - Domain Model Pattern implementation
  */
 public enum DayOfWeek {
     MONDAY("Monday"),
