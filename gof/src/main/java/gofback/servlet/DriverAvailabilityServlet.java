@@ -1,21 +1,20 @@
 package gofback.servlet;
 
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.List;
+
+import gofback.domain.DriverAvailability;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
-import gofback.domain.DriverAvailability;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.List;
-
 /**
  * Servlet for handling Driver Availability operations.
- * Part 1B - Presentation Layer in layered architecture
  * Supports both web interface and REST API calls
  */
 @WebServlet("/api/driver-availability")

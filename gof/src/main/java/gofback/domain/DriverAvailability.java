@@ -4,7 +4,6 @@ import java.util.UUID;
 
 /**
  * Rich Domain Object representing driver availability schedule.
- * Part 1B - Domain Model Pattern implementation with business behavior
  */
 public class DriverAvailability {
     private String id;

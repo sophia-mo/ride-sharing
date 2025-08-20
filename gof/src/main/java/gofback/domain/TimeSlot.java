@@ -6,7 +6,6 @@ import java.time.format.DateTimeParseException;
 
 /**
  * Value object representing a time range with validation.
- * Part 1B - Domain Model Pattern implementation
  */
 public class TimeSlot {
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
