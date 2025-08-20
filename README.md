@@ -61,33 +61,19 @@ This repository contains the complete source code and documentation for the Gang
 The Gang-of-Four platform follows a **Layered Architecture** pattern with clear separation of concerns across four distinct layers:
 
 ```
-
-┌─────────────────────────────────────────┐
-
-│ Presentation Layer │
-
-│ (JSP/React Frontend + Servlets) │
-
-├─────────────────────────────────────────┤
-
-│ Service Layer │
-
-│ (Business Logic Services) │
-
-├─────────────────────────────────────────┤
-
-│ Domain Model Layer │
-
-│ (Rich Domain Objects) │
-
-├─────────────────────────────────────────┤
-
-│ Data Source Layer │
-
-│ (Data Mappers + Database) │
-
-└─────────────────────────────────────────┘
-
+|---------------------------------|
+| Presentation Layer              |
+| (JSP/React Frontend + Servlets) |
+|---------------------------------|
+| Service Layer                   |
+| (Business Logic Services)       |
+|---------------------------------|
+│ Domain Model Layer              |
+| (Rich Domain Objects)           |
+|---------------------------------|
+| Data Source Layer               |
+| (Data Mappers + Database)       |
+|---------------------------------|
 ```
 
 ### Design Patterns Implementation
