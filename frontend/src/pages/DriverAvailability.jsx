@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import './DriverAvailability.css';
+import React, { useState, useEffect } from "react";
+import "./DriverAvailability.css";
 
 const DriverAvailability = () => {
-  const [driverId, setDriverId] = useState('driver-001');
+  const [driverId, setDriverId] = useState("driver-001");
   const [selectedDays, setSelectedDays] = useState({
     MONDAY: false,
     TUESDAY: false,
@@ -10,24 +10,24 @@ const DriverAvailability = () => {
     THURSDAY: false,
     FRIDAY: false,
     SATURDAY: false,
-    SUNDAY: false
+    SUNDAY: false,
   });
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('17:00');
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("17:00");
   const [availabilities, setAvailabilities] = useState([]);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const [message, setMessage] = useState({ type: "", text: "" });
 
   const daysOfWeek = [
-    { key: 'MONDAY', label: 'Monday' },
-    { key: 'TUESDAY', label: 'Tuesday' },
-    { key: 'WEDNESDAY', label: 'Wednesday' },
-    { key: 'THURSDAY', label: 'Thursday' },
-    { key: 'FRIDAY', label: 'Friday' },
-    { key: 'SATURDAY', label: 'Saturday' },
-    { key: 'SUNDAY', label: 'Sunday' }
+    { key: "MONDAY", label: "Monday" },
+    { key: "TUESDAY", label: "Tuesday" },
+    { key: "WEDNESDAY", label: "Wednesday" },
+    { key: "THURSDAY", label: "Thursday" },
+    { key: "FRIDAY", label: "Friday" },
+    { key: "SATURDAY", label: "Saturday" },
+    { key: "SUNDAY", label: "Sunday" },
   ];
 
-  const API_BASE = 'http://localhost:8080/api/driver-availability';
+  const API_BASE = "http://localhost:8080/api/driver-availability";
 
   useEffect(() => {
     loadAvailabilities();
@@ -35,23 +35,25 @@ const DriverAvailability = () => {
 
   const showMessage = (type, text) => {
     setMessage({ type, text });
-    setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+    setTimeout(() => setMessage({ type: "", text: "" }), 5000);
   };
 
   const handleDayChange = (day) => {
-    setSelectedDays(prev => ({
+    setSelectedDays((prev) => ({
       ...prev,
-      [day]: !prev[day]
+      [day]: !prev[day],
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    const selectedDaysList = Object.keys(selectedDays).filter(day => selectedDays[day]);
-    
+
+    const selectedDaysList = Object.keys(selectedDays).filter(
+      (day) => selectedDays[day]
+    );
+
     if (selectedDaysList.length === 0) {
-      showMessage('error', 'Please select at least one day of the week');
+      showMessage("error", "Please select at least one day of the week");
       return;
     }
 
@@ -62,25 +64,28 @@ const DriverAvailability = () => {
           driverId,
           dayOfWeek,
           startTime,
-          endTime
+          endTime,
         });
 
         const response = await fetch(API_BASE, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
+            "Content-Type": "application/x-www-form-urlencoded",
           },
-          body: formData
+          body: formData,
         });
 
         return response.json();
       });
 
       const results = await Promise.all(promises);
-      const failures = results.filter(result => !result.success);
-      
+      const failures = results.filter((result) => !result.success);
+
       if (failures.length === 0) {
-        showMessage('success', `Availability set for ${selectedDaysList.length} day(s)`);
+        showMessage(
+          "success",
+          `Availability set for ${selectedDaysList.length} day(s)`
+        );
         loadAvailabilities();
         // Reset selected days
         setSelectedDays({
@@ -90,75 +95,87 @@ const DriverAvailability = () => {
           THURSDAY: false,
           FRIDAY: false,
           SATURDAY: false,
-          SUNDAY: false
+          SUNDAY: false,
         });
       } else {
-        showMessage('error', `Failed to set availability for some days: ${failures.map(f => f.error).join(', ')}`);
+        showMessage(
+          "error",
+          `Failed to set availability for some days: ${failures
+            .map((f) => f.error)
+            .join(", ")}`
+        );
       }
     } catch (error) {
-      showMessage('error', 'Network error: ' + error.message);
+      showMessage("error", "Network error: " + error.message);
     }
   };
 
   const loadAvailabilities = async () => {
     if (!driverId) {
-      showMessage('error', 'Please enter a Driver ID');
+      showMessage("error", "Please enter a Driver ID");
       return;
     }
 
     try {
-      const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}`);
+      const response = await fetch(
+        `${API_BASE}?driverId=${encodeURIComponent(driverId)}`
+      );
       const result = await response.json();
 
       if (result.success) {
         setAvailabilities(result.data || []);
         if (result.data && result.data.length > 0) {
-          showMessage('success', result.message);
+          showMessage("success", result.message);
         }
       } else {
-        showMessage('error', result.error);
+        showMessage("error", result.error);
         setAvailabilities([]);
       }
     } catch (error) {
-      showMessage('error', 'Network error: ' + error.message);
+      showMessage("error", "Network error: " + error.message);
       setAvailabilities([]);
     }
   };
 
   const clearAll = async () => {
     if (!driverId) {
-      showMessage('error', 'Please enter a Driver ID');
+      showMessage("error", "Please enter a Driver ID");
       return;
     }
 
-    if (!window.confirm('Are you sure you want to clear all availabilities for this driver?')) {
+    if (
+      !window.confirm(
+        "Are you sure you want to clear all availabilities for this driver?"
+      )
+    ) {
       return;
     }
 
     try {
-      const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}&action=clear-all`, {
-        method: 'DELETE'
-      });
+      const response = await fetch(
+        `${API_BASE}?driverId=${encodeURIComponent(driverId)}&action=clear-all`,
+        {
+          method: "DELETE",
+        }
+      );
       const result = await response.json();
 
-      showMessage(result.success ? 'success' : 'error', 
-                 result.success ? result.message : result.error);
+      showMessage(
+        result.success ? "success" : "error",
+        result.success ? result.message : result.error
+      );
 
       if (result.success) {
         loadAvailabilities();
       }
     } catch (error) {
-      showMessage('error', 'Network error: ' + error.message);
+      showMessage("error", "Network error: " + error.message);
     }
   };
 
   return (
     <div className="driver-availability-container">
-      <h1>Gang of Four - Driver Availability System</h1>
-      <div className="demo-note">
-        <strong>React Frontend:</strong> Set driver availability by selecting multiple days and time ranges.
-      </div>
-
+      <h1>Driver Availability</h1>
       <h2>Set Driver Availability</h2>
       <form onSubmit={handleSubmit} className="availability-form">
         <div className="form-group">
@@ -175,7 +192,7 @@ const DriverAvailability = () => {
         <div className="form-group">
           <label>Days of Week:</label>
           <div className="days-grid">
-            {daysOfWeek.map(day => (
+            {daysOfWeek.map((day) => (
               <label key={day.key} className="day-checkbox">
                 <input
                   type="checkbox"
@@ -212,15 +229,17 @@ const DriverAvailability = () => {
 
         <div className="button-group">
           <button type="submit">Set Availability</button>
-          <button type="button" onClick={loadAvailabilities}>Load Availabilities</button>
-          <button type="button" onClick={clearAll}>Clear All</button>
+          <button type="button" onClick={loadAvailabilities}>
+            Load Availabilities
+          </button>
+          <button type="button" onClick={clearAll}>
+            Clear All
+          </button>
         </div>
       </form>
 
       {message.text && (
-        <div className={`message ${message.type}`}>
-          {message.text}
-        </div>
+        <div className={`message ${message.type}`}>{message.text}</div>
       )}
 
       <h2>Current Availabilities</h2>
@@ -228,11 +247,10 @@ const DriverAvailability = () => {
         {availabilities.length === 0 ? (
           <p>No availabilities set for this driver.</p>
         ) : (
-          availabilities.map(availability => (
+          availabilities.map((availability) => (
             <div key={availability.id} className="availability-item">
-              <strong>{availability.dayOfWeek}</strong>: 
-              {availability.startTime} - {availability.endTime}
-              ({availability.durationHours} hours)
+              <strong>{availability.dayOfWeek}</strong>:{availability.startTime}{" "}
+              - {availability.endTime}({availability.durationHours} hours)
               <br />
               <small>ID: {availability.id}</small>
             </div>

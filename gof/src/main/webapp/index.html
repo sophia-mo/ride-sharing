@@ -87,183 +87,156 @@
             border-radius: 4px;
             margin-bottom: 20px;
         }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+        .endpoint {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            background: #28a745;
+            margin-right: 10px;
+        }
+        .method.post { background: #007bff; }
+        .method.put { background: #ffc107; color: #212529; }
+        .method.delete { background: #dc3545; }
+        .url {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #495057;
+            display: inline-block;
+        }
+        .response-section {
+            margin-top: 20px;
+        }
+        .rules ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+        .rules li {
+            margin-bottom: 8px;
+            color: #495057;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Gang of Four - Driver Availability System</h1>
+        <h1>Gang of Four - API Documentation</h1>
         <div class="demo-note">
-            <strong>Part 1B Demo:</strong> This is a test interface for the Driver Availability functionality.
-            The React frontend will replace this in the full implementation.
+            <strong>Driver Availability Management API:</strong> RESTful API for managing driver work schedules.
+            Access the React frontend at <a href="http://localhost:3000">http://localhost:3000</a>
         </div>
 
-        <h2>Set Driver Availability</h2>
-        <form id="availabilityForm">
-            <div class="form-group">
-                <label for="driverId">Driver ID:</label>
-                <input type="text" id="driverId" name="driverId" value="driver-001" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="dayOfWeek">Day of Week:</label>
-                <select id="dayOfWeek" name="dayOfWeek" required>
-                    <option value="">Select a day</option>
-                    <option value="MONDAY">Monday</option>
-                    <option value="TUESDAY">Tuesday</option>
-                    <option value="WEDNESDAY">Wednesday</option>
-                    <option value="THURSDAY">Thursday</option>
-                    <option value="FRIDAY">Friday</option>
-                    <option value="SATURDAY">Saturday</option>
-                    <option value="SUNDAY">Sunday</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label for="startTime">Start Time (HH:mm):</label>
-                <input type="time" id="startTime" name="startTime" value="09:00" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="endTime">End Time (HH:mm):</label>
-                <input type="time" id="endTime" name="endTime" value="17:00" required>
-            </div>
-            
-            <button type="submit">Set Availability</button>
-            <button type="button" onclick="loadAvailabilities()">Load Availabilities</button>
-            <button type="button" onclick="clearAll()">Clear All</button>
-        </form>
+        <h2>API Base URL</h2>
+        <div class="code-block">
+            <code>http://localhost:8080/api/driver-availability</code>
+        </div>
 
-        <div id="message"></div>
+        <h2>Available Endpoints</h2>
         
-        <h2>Current Availabilities</h2>
-        <div id="availabilityList" class="availability-list">
-            <p>Click "Load Availabilities" to view current schedule.</p>
+        <div class="endpoint">
+            <h3>GET - Retrieve Driver Availabilities</h3>
+            <div class="method">GET</div>
+            <div class="url">/api/driver-availability?driverId={id}</div>
+            <p><strong>Parameters:</strong></p>
+            <ul>
+                <li><code>driverId</code> (required) - The driver's unique identifier</li>
+                <li><code>action</code> (optional) - Set to "validate" to validate schedule</li>
+            </ul>
+            <p><strong>Example:</strong></p>
+            <div class="code-block">
+                <code>GET /api/driver-availability?driverId=driver123</code>
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <h3>POST - Create New Availability</h3>
+            <div class="method post">POST</div>
+            <div class="url">/api/driver-availability</div>
+            <p><strong>Form Parameters:</strong></p>
+            <ul>
+                <li><code>driverId</code> (required) - Driver ID</li>
+                <li><code>dayOfWeek</code> (required) - MONDAY, TUESDAY, etc.</li>
+                <li><code>startTime</code> (required) - HH:mm format</li>
+                <li><code>endTime</code> (required) - HH:mm format</li>
+            </ul>
+            <p><strong>Example:</strong></p>
+            <div class="code-block">
+                <code>POST /api/driver-availability<br>
+                driverId=driver123&dayOfWeek=MONDAY&startTime=09:00&endTime=17:00</code>
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <h3>PUT - Update Existing Availability</h3>
+            <div class="method put">PUT</div>
+            <div class="url">/api/driver-availability?availabilityId={id}</div>
+            <p><strong>Parameters:</strong></p>
+            <ul>
+                <li><code>availabilityId</code> (required) - Availability record ID</li>
+                <li><code>dayOfWeek</code> (required) - Updated day</li>
+                <li><code>startTime</code> (required) - Updated start time</li>
+                <li><code>endTime</code> (required) - Updated end time</li>
+            </ul>
+        </div>
+
+        <div class="endpoint">
+            <h3>DELETE - Remove Availability</h3>
+            <div class="method delete">DELETE</div>
+            <div class="url">/api/driver-availability?availabilityId={id}</div>
+            <p><strong>Options:</strong></p>
+            <ul>
+                <li>Single delete: <code>availabilityId={id}</code></li>
+                <li>Clear all: <code>driverId={id}&action=clear-all</code></li>
+            </ul>
+        </div>
+
+        <h2>Response Format</h2>
+        <div class="response-section">
+            <h3>Success Response</h3>
+            <div class="code-block">
+                <code>{<br>
+                &nbsp;&nbsp;"success": true,<br>
+                &nbsp;&nbsp;"message": "Operation completed successfully",<br>
+                &nbsp;&nbsp;"data": { ... }<br>
+                }</code>
+            </div>
+
+            <h3>Error Response</h3>
+            <div class="code-block">
+                <code>{<br>
+                &nbsp;&nbsp;"success": false,<br>
+                &nbsp;&nbsp;"error": "Error description"<br>
+                }</code>
+            </div>
+        </div>
+
+        <h2>Business Rules</h2>
+        <div class="rules">
+            <ul>
+                <li>Working hours must be between 06:00 and 23:00</li>
+                <li>Minimum 10 hours per week required</li>
+                <li>Maximum 60 hours per week allowed</li>
+                <li>No overlapping availability on same day</li>
+            </ul>
         </div>
     </div>
 
-    <script>
-        const API_BASE = '/api/driver-availability';
-
-        // Set availability
-        document.getElementById('availabilityForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const params = new URLSearchParams(formData);
-            
-            try {
-                const response = await fetch(API_BASE, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: params
-                });
-                
-                const result = await response.json();
-                showMessage(result.success ? 'success' : 'error', 
-                           result.success ? result.message : result.error);
-                
-                if (result.success) {
-                    loadAvailabilities();
-                }
-            } catch (error) {
-                showMessage('error', 'Network error: ' + error.message);
-            }
-        });
-
-        // Load availabilities
-        async function loadAvailabilities() {
-            const driverId = document.getElementById('driverId').value;
-            if (!driverId) {
-                showMessage('error', 'Please enter a Driver ID');
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}`);
-                const result = await response.json();
-                
-                if (result.success) {
-                    displayAvailabilities(result.data);
-                    showMessage('success', result.message);
-                } else {
-                    showMessage('error', result.error);
-                }
-            } catch (error) {
-                showMessage('error', 'Network error: ' + error.message);
-            }
-        }
-
-        // Clear all availabilities
-        async function clearAll() {
-            const driverId = document.getElementById('driverId').value;
-            if (!driverId) {
-                showMessage('error', 'Please enter a Driver ID');
-                return;
-            }
-            
-            if (!confirm('Are you sure you want to clear all availabilities for this driver?')) {
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}?driverId=${encodeURIComponent(driverId)}&action=clear-all`, {
-                    method: 'DELETE'
-                });
-                const result = await response.json();
-                
-                showMessage(result.success ? 'success' : 'error', 
-                           result.success ? result.message : result.error);
-                
-                if (result.success) {
-                    loadAvailabilities();
-                }
-            } catch (error) {
-                showMessage('error', 'Network error: ' + error.message);
-            }
-        }
-
-        // Display availabilities
-        function displayAvailabilities(availabilities) {
-            const listDiv = document.getElementById('availabilityList');
-            
-            if (!availabilities || availabilities.length === 0) {
-                listDiv.innerHTML = '<p>No availabilities set for this driver.</p>';
-                return;
-            }
-            
-            let html = '';
-            availabilities.forEach(availability => {
-                html += `
-                    <div class="availability-item">
-                        <strong>${availability.dayOfWeek}</strong>: 
-                        ${availability.startTime} - ${availability.endTime}
-                        (${availability.durationHours} hours)
-                        <br><small>ID: ${availability.id}</small>
-                    </div>
-                `;
-            });
-            
-            listDiv.innerHTML = html;
-        }
-
-        // Show message
-        function showMessage(type, message) {
-            const messageDiv = document.getElementById('message');
-            messageDiv.className = `message ${type}`;
-            messageDiv.textContent = message;
-            
-            setTimeout(() => {
-                messageDiv.className = 'message';
-                messageDiv.textContent = '';
-            }, 5000);
-        }
-
-        // Load availabilities on page load
-        window.addEventListener('load', function() {
-            loadAvailabilities();
-        });
-    </script>
 </body>
 </html>
