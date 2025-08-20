@@ -40,6 +40,135 @@ README.md
 
 |Xin Zhou| 1445951 | xzzho10 |XinZhou0417|xzzho10@student.unimelb.edu.au|
 
+## Getting Started
+
+### Prerequisites
+
+Before running the application, ensure you have the following installed:
+
+- **Java 17 or higher** - Required for backend development
+- **Maven 3.6+** - For dependency management and building
+- **Node.js 16+** - Required for React frontend
+- **npm** - Package manager for frontend dependencies
+
+### Installation and Setup
+
+#### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd Gang-of-Four
+```
+
+#### 2. Backend Setup
+
+Navigate to the backend directory and set up the Java application:
+
+```bash
+cd gof
+```
+
+**Compile the project:**
+```bash
+mvn clean compile
+```
+
+**Initialize the database:**
+```bash
+java -cp "target/classes:$(find ~/.m2/repository -name '*.jar' | tr '\n' ':')" gofback.Main
+```
+
+**Start the backend server:**
+```bash
+mvn jetty:run
+```
+
+The backend server will start on `http://localhost:8080`
+
+#### 3. Frontend Setup
+
+Open a new terminal window and navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+**Install dependencies:**
+```bash
+npm install
+```
+
+**Start the development server:**
+```bash
+npm start
+```
+
+The React frontend will start on `http://localhost:3000`
+
+### Running the Application
+
+Once both servers are running, you can access:
+
+- **React Frontend:** `http://localhost:3000` - Main application interface
+- **API Documentation:** `http://localhost:8080` - Backend API documentation
+- **API Endpoints:** `http://localhost:8080/api/driver-availability` - REST API
+
+### Project Structure
+
+```
+Gang-of-Four/
+├── gof/                          # Backend Java application
+│   ├── src/main/java/gofback/   # Java source code
+│   ├── src/main/webapp/         # Web resources
+│   ├── src/main/resources/      # Configuration files
+│   └── pom.xml                  # Maven configuration
+├── frontend/                    # React frontend application
+│   ├── src/                     # React source code
+│   ├── public/                  # Static assets
+│   └── package.json            # npm configuration
+└── docs/                       # Project documentation
+```
+
+### Development Workflow
+
+1. **Backend Development:**
+   - Modify Java files in `gof/src/main/java/gofback/`
+   - Server automatically reloads changes
+   - View API documentation at `http://localhost:8080`
+
+2. **Frontend Development:**
+   - Modify React components in `frontend/src/`
+   - Hot reload is enabled for development
+   - Access application at `http://localhost:3000`
+
+3. **Database:**
+   - SQLite database file: `gof/gof.db`
+   - Schema is automatically initialized on first run
+   - Database recreates if file is deleted
+
+### Testing
+
+Run the provided API test script:
+```bash
+cd gof
+./test_api.sh
+```
+
+### Troubleshooting
+
+**Port Already in Use:**
+- Backend (8080): Kill existing processes using the port
+- Frontend (3000): React will automatically suggest an alternative port
+
+**Database Issues:**
+- Delete `gof/gof.db` and restart backend to reinitialize
+- Check console logs for detailed error messages
+
+**Build Errors:**
+- Ensure Java 17+ is installed: `java -version`
+- Clear Maven cache: `mvn clean`
+- Reinstall npm dependencies: `rm -rf node_modules && npm install`
+
 ## Deployed App
 
 ## System Architecture
