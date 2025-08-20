@@ -1,8 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './App.css';
-import Homepage from "./pages/Homepage";
-import Login from "./pages/Login";
-import Profile from "./pages/Profile";
 import DriverAvailability from "./pages/DriverAvailability";
 
 function App() {
