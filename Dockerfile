@@ -29,10 +29,6 @@ COPY --from=backend-build /app/backend/target/gof-1.0-SNAPSHOT.war $CATALINA_HOM
 # Copy frontend build to serve static files
 COPY --from=frontend-build /app/frontend/build $CATALINA_HOME/webapps/ROOT
 
-# Create necessary directories and set permissions
-RUN mkdir -p /usr/local/tomcat/db
-COPY backend/gof.db /usr/local/tomcat/db/
-
 # Expose the port
 EXPOSE 8080
 
