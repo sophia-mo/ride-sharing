@@ -1,14 +1,3 @@
-# Frontend build stage
-FROM node:18-alpine AS frontend-build
-
-WORKDIR /app/frontend
-
-COPY frontend/package*.json ./
-RUN npm install
-
-COPY frontend/ .
-RUN npm run build
-
 # Backend build stage
 FROM maven:3.9-amazoncorretto-17 AS backend-build
 
@@ -25,9 +14,6 @@ FROM tomcat:10.0.27-jre17
 
 # Copy backend WAR file
 COPY --from=backend-build /app/backend/target/gof-1.0-SNAPSHOT.war $CATALINA_HOME/webapps/gof.war
-
-# Copy frontend build to serve static files
-COPY --from=frontend-build /app/frontend/build $CATALINA_HOME/webapps/ROOT
 
 # Expose the port
 EXPOSE 8080
