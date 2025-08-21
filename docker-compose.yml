@@ -9,8 +9,8 @@ services:
       - "8080:8080"
     environment:
       - JAVA_OPTS=-Xmx512m -Xms256m
-    volumes:
-      - ./backend/gof.db:/usr/local/tomcat/db/gof.db
+      # Database configuration will be loaded from properties files
+      # or can be overridden with environment variables
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/gof/health"]

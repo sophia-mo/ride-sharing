@@ -65,17 +65,22 @@ cd Gang-of-Four
 Navigate to the backend directory and set up the Java application:
 
 ```bash
-cd gof
+cd backend
 ```
+
+**Database Configuration:**
+Before running the application, you need to configure the PostgreSQL database connection:
+
+1. Copy the development configuration template:
+   ```bash
+   cp src/main/resources/database-dev.properties src/main/resources/database-local.properties
+   ```
+
+2. Edit `database-local.properties` with your Neon PostgreSQL credentials (see `DATABASE_SETUP.md` for detailed instructions)
 
 **Compile the project:**
 ```bash
 mvn clean compile
-```
-
-**Initialize the database:**
-```bash
-java -cp "target/classes:$(find ~/.m2/repository -name '*.jar' | tr '\n' ':')" gofback.Main
 ```
 
 **Start the backend server:**
@@ -84,6 +89,8 @@ mvn jetty:run
 ```
 
 The backend server will start on `http://localhost:8080`
+
+**Note:** The application now uses Neon PostgreSQL instead of SQLite. Make sure to follow the database setup guide in `backend/DATABASE_SETUP.md` before running the application.
 
 #### 3. Frontend Setup
 
