@@ -1,9 +1,8 @@
-node_modules
-npm-debug.log
 target
 .git
 .gitignore
 README.md
-docs
 .DS_Store
 *.log
+docker-compose.yml
+nginx.conf

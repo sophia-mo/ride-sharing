@@ -11,7 +11,7 @@ services:
       - gof-net
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     ports:
       - "5433:5432"
     restart: unless-stopped
