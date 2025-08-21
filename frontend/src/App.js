@@ -1,6 +1,6 @@
 import React from 'react';
 import './App.css';
-import DriverAvailability from "./pages/DriverAvailability";
+import DriverAvailability from "./components/DriverAvailability";
 
 function App() {
   // const [currentPage, setCurrentPage] = useState('home');

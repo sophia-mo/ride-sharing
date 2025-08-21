@@ -27,7 +27,9 @@ const DriverAvailability = () => {
     { key: "SUNDAY", label: "Sunday" },
   ];
 
-  const API_BASE = "http://localhost:8080/api/driver-availability";
+  const API_BASE = process.env.NODE_ENV === 'production' 
+    ? "/gof/api/driver-availability" 
+    : "http://localhost:8080/gof/api/driver-availability";
 
   useEffect(() => {
     loadAvailabilities();
