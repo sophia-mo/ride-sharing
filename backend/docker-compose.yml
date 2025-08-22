@@ -1,25 +1,23 @@
-version: '3.8'
-
 services:
-  postgres:
-    image: postgres:13
-    environment:
-      POSTGRES_DB: gof
-      POSTGRES_USER: gof_owner
-      POSTGRES_PASSWORD: password
-    networks:
-      - gof-net
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
-    ports:
-      - "5433:5432"
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gof_owner -d gof"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+  # postgres:
+  #   image: postgres:13
+  #   environment:
+  #     POSTGRES_DB: gof
+  #     POSTGRES_USER: gof_owner
+  #     POSTGRES_PASSWORD: password
+  #   networks:
+  #     - gof-net
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #     - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+  #   ports:
+  #     - "5433:5432"
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U gof_owner -d gof"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 5
 
   gof-api:
     build:
@@ -36,9 +34,6 @@ services:
       - DB_PASSWORD=password
     networks:
       - gof-net
-    depends_on:
-      postgres:
-        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/gof/health"]
