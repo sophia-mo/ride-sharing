@@ -6,6 +6,7 @@ import gofback.domain.TimeSlot;
 import gofback.jdbc.Connector;
 
 import java.sql.*;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,8 +27,8 @@ public class DriverAvailabilityDAO {
             
             stmt.setString(1, availability.getId());
             stmt.setString(2, availability.getDayOfWeek().name());
-            stmt.setString(3, availability.getStartTime());
-            stmt.setString(4, availability.getEndTime());
+            stmt.setTime(3, Time.valueOf(availability.getTimeSlot().getStartTime()));
+            stmt.setTime(4, Time.valueOf(availability.getTimeSlot().getEndTime()));
             stmt.setString(5, availability.getDriverId());
             
             int result = stmt.executeUpdate();
@@ -56,7 +57,10 @@ public class DriverAvailabilityDAO {
                 try {
                     String id = rs.getString("id");
                     DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("dayOfWeek"));
-                    TimeSlot timeSlot = new TimeSlot(rs.getString("startTime"), rs.getString("endTime"));
+                    
+                    Time startTime = rs.getTime("startTime");
+                    Time endTime = rs.getTime("endTime");
+                    TimeSlot timeSlot = new TimeSlot(startTime.toLocalTime(), endTime.toLocalTime());
                     
                     DriverAvailability availability = new DriverAvailability(id, driverId, dayOfWeek, timeSlot);
                     availabilities.add(availability);
@@ -83,8 +87,8 @@ public class DriverAvailabilityDAO {
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             
             stmt.setString(1, availability.getDayOfWeek().name());
-            stmt.setString(2, availability.getStartTime());
-            stmt.setString(3, availability.getEndTime());
+            stmt.setTime(2, Time.valueOf(availability.getTimeSlot().getStartTime()));
+            stmt.setTime(3, Time.valueOf(availability.getTimeSlot().getEndTime()));
             stmt.setString(4, availability.getId());
             
             int result = stmt.executeUpdate();
@@ -173,7 +177,10 @@ public class DriverAvailabilityDAO {
             if (rs.next()) {
                 String driverId = rs.getString("driverId");
                 DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("dayOfWeek"));
-                TimeSlot timeSlot = new TimeSlot(rs.getString("startTime"), rs.getString("endTime"));
+                
+                Time startTime = rs.getTime("startTime");
+                Time endTime = rs.getTime("endTime");
+                TimeSlot timeSlot = new TimeSlot(startTime.toLocalTime(), endTime.toLocalTime());
                 
                 return new DriverAvailability(id, driverId, dayOfWeek, timeSlot);
             }

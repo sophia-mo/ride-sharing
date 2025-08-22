@@ -86,3 +86,15 @@ temp/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Database files
+gof.db
+
+# Database configuration files (contain sensitive credentials)
+backend/src/main/resources/database*.properties
+*.env
+.env.*
+
+target/
+
+.local
