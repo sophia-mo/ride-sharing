@@ -29,6 +29,24 @@ public class DriverAvailabilityServlet extends HttpServlet {
     }
 
     /**
+     * Handle OPTIONS requests for CORS preflight
+     */
+    @Override
+    protected void doOptions(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        // Set CORS headers for preflight
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+        response.setHeader("Access-Control-Allow-Credentials", "true");
+        response.setHeader("Access-Control-Max-Age", "3600");
+        
+        // Return 200 OK for preflight
+        response.setStatus(HttpServletResponse.SC_OK);
+    }
+
+    /**
      * Handle GET requests - retrieve availability
      * Query parameters:
      * - driverId: required
