@@ -188,7 +188,11 @@ cd gof
 
 ## Deployed App
 
-[Coming soon...]()
+The app is deployed on Render and available at:  
+👉 [https://gof-ui.onrender.com](https://gof-ui.onrender.com)
+
+This is the production demo of the project. You can explore all core features directly in the browser.  
+⚠️ First load might take ~30 seconds if the server is waking up.
 
 ## System Architecture
 
