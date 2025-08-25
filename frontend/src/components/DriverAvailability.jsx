@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import "./DriverAvailability.css";
 
 const DriverAvailability = () => {
-  const [driverId, setDriverId] = useState("driver-001");
+  const [driverId, setDriverId] = useState("driver_001");
   const [selectedDays, setSelectedDays] = useState({
     MONDAY: false,
     TUESDAY: false,
