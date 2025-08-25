@@ -16,23 +16,23 @@ public class Connector {
     private static Configuration config;
     // private static final String DEFAULT_CONFIG_FILE = "database.properties";
     // private static final String LOCAL_CONFIG_FILE = "database-local.properties";
-    private static final String PROPERTY_JDBC_URI = "jdbc.uri";  
-    private static final String PROPERTY_JDBC_USERNAME = "jdbc.username";  
-    private static final String PROPERTY_JDBC_PASSWORD = "jdbc.password"; 
-    private static final String PROPERTY_JDBC_SCHEMA = "jdbc.schema";
-    private static final String PROPERTY_JDBC_SSL = "jdbc.ssl";
-    private static final String PROPERTY_JDBC_SSLMODE = "jdbc.sslmode";
+    private static final String PROPERTY_DB_URL = "DB_URL";  
+    private static final String PROPERTY_DB_USERNAME = "DB_USERNAME";  
+    private static final String PROPERTY_DB_PASSWORD = "DB_PASSWORD"; 
+    private static final String PROPERTY_DB_SCHEMA = "DB_SCHEMA";
+    private static final String PROPERTY_DB_SSL = "DB_SSL";
+    private static final String PROPERTY_DB_SSLMODE = "DB_SSLMODE";
 
     static {
         // printProperties();
     }
 
     public static void printProperties() {
-        System.out.println("JDBC URI: " + System.getProperty(PROPERTY_JDBC_URI));
-        System.out.println("JDBC Username: " + System.getProperty(PROPERTY_JDBC_USERNAME));
-        System.out.println("JDBC Password: " + System.getProperty(PROPERTY_JDBC_PASSWORD));
-        System.out.println("JDBC Schema: " + System.getProperty(PROPERTY_JDBC_SCHEMA));
-        System.out.println("JDBC SSL: " + System.getProperty(PROPERTY_JDBC_SSL));
+        System.out.println("DB URL: " + System.getProperty(PROPERTY_DB_URL));
+        System.out.println("DB Username: " + System.getProperty(PROPERTY_DB_USERNAME));
+        System.out.println("DB Password: " + System.getProperty(PROPERTY_DB_PASSWORD));
+        System.out.println("DB Schema: " + System.getProperty(PROPERTY_DB_SCHEMA));
+        System.out.println("DB SSL: " + System.getProperty(PROPERTY_DB_SSL));
     }
     
     public static Connection getConnection() throws SQLException {
@@ -56,19 +56,7 @@ public class Connector {
     }
     
     private static String buildConnectionUrl() {
-
-        // String host = config.getString("db.host", "localhost");
-        // String port = config.getString("db.port", "5432");
-        // String database = config.getString("db.name", "gof");
-        // String host = System.getProperty("db.host", "localhost");
-        // String port = System.getProperty("db.port", "5432");
-        // String database = System.getProperty("db.name", "gof");
-        // use neon for debugging, get from database-dev.properties
-        // String host = config.getString("db.host", "");
-        // String port = config.getString("db.port", "5432");
-        // String database = config.getString("db.name", "gof");
-        // Hard-coded database connection URL (credentials will be passed via Properties)
-        String url = "jdbc:postgresql://dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com:5432/gof";
+        String url = System.getProperty(PROPERTY_DB_URL, "jdbc:postgresql://dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com:5432/gof");
         System.out.println("URL:////////////////////////////////////////////" + url);
         return url;
     }
@@ -76,16 +64,22 @@ public class Connector {
     private static Properties buildConnectionProperties() {
         Properties props = new Properties();
         
-        // Hard-coded credentials based on your provided config
-        props.setProperty("user", "gof_owner");
-        props.setProperty("password", "Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E");
+        // Get credentials from system properties (set via environment variables in Dockerfile)
+        props.setProperty("user", System.getProperty(PROPERTY_DB_USERNAME, "gof_owner"));
+        props.setProperty("password", System.getProperty(PROPERTY_DB_PASSWORD, "Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E"));
         
-        // Hard-coded schema
-        props.setProperty("currentSchema", "gof_ride_share");
+        // Get schema from system properties
+        String schema = System.getProperty(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        if (schema != null && !schema.isEmpty()) {
+            props.setProperty("currentSchema", schema);
+        }
         
-        // Hard-coded SSL settings - SSL required by the database
-        props.setProperty("ssl", "true");
-        props.setProperty("sslmode", "require");
+        // Get SSL settings from system properties
+        props.setProperty("ssl", System.getProperty(PROPERTY_DB_SSL, "true"));
+        String sslMode = System.getProperty(PROPERTY_DB_SSLMODE, "require");
+        if (sslMode != null && !sslMode.isEmpty()) {
+            props.setProperty("sslmode", sslMode);
+        }
         
         return props;
     }
@@ -98,7 +92,6 @@ public class Connector {
     // }
 
     public static String getConfiguredSchema() {
-        // Hard-coded schema
-        return "gof_ride_share";
+        return System.getProperty(PROPERTY_DB_SCHEMA, "gof_ride_share");
     }
 }
