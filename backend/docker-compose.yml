@@ -36,3 +36,10 @@ services:
       start_period: 40s
     networks:
       - gof-net
+
+networks:
+  gof-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
