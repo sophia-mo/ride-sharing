@@ -85,18 +85,24 @@ public class Connector {
         Properties props = new Properties();
         
         // User credentials
-        props.setProperty("user", config.getString("db.username", ""));
-        props.setProperty("password", config.getString("db.password", ""));
+        // props.setProperty("user", config.getString("db.username", ""));
+        props.setProperty("user", System.getProperty("DB_USERNAME", ""));
+        
+        // props.setProperty("password", config.getString("db.password", ""));
+        props.setProperty("password", System.getProperty("DB_PASSWORD", ""));
         
         // Schema selection (PostgreSQL supports currentSchema)
-        String schema = config.getString("db.schema", "gof_ride_share");
+        // String schema = config.getString("db.schema", "gof_ride_share");
+        String schema = System.getProperty("DB_SCHEMA", "gof_ride_share");
         if (schema != null && !schema.isEmpty()) {
             props.setProperty("currentSchema", schema);
         }
         
         // SSL settings (self-hosted DBs often disable SSL)
-        props.setProperty("ssl", config.getString("db.ssl", "false"));
-        String sslMode = config.getString("db.sslmode", "disable");
+        // props.setProperty("ssl", config.getString("db.ssl", "false"));
+        props.setProperty("ssl", System.getProperty("DB_SSL", "false"));
+        // String sslMode = config.getString("db.sslmode", "disable");
+        String sslMode = System.getProperty("DB_SSLMODE", "disable");
         if (sslMode != null && !sslMode.isEmpty()) {
             props.setProperty("sslmode", sslMode);
         }
@@ -115,6 +121,7 @@ public class Connector {
         if (config == null) {
             return "gof_ride_share";
         }
-        return config.getString("db.schema", "gof_ride_share");
+        // return config.getString("db.schema", "gof_ride_share");
+        return System.getProperty("DB_SCHEMA", "gof_ride_share");
     }
 }
