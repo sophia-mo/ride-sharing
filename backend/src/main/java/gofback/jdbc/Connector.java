@@ -46,9 +46,7 @@ public class Connector {
             throw new SQLException("PostgreSQL JDBC driver not found", e);
         }
         
-        if (config == null) {
-            throw new SQLException("Database configuration not loaded");
-        }
+        // Configuration is now system property based
         
         // Build connection URL and properties
         String url = buildConnectionUrl();
@@ -70,7 +68,6 @@ public class Connector {
         // String port = config.getString("db.port", "5432");
         // String database = config.getString("db.name", "gof");
         String url = System.getProperty(PROPERTY_JDBC_URI, "");
-        System.out.println("URL:////////////////////////////////////////////", url)
         return String.format("%s", url);
     }
     
@@ -111,10 +108,6 @@ public class Connector {
     // }
 
     public static String getConfiguredSchema() {
-        if (config == null) {
-            return "gof_ride_share";
-        }
-        // return config.getString("db.schema", "gof_ride_share");
         return System.getProperty(PROPERTY_JDBC_SCHEMA, "gof_ride_share");
     }
 }
