@@ -26,7 +26,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - JAVA_OPTS=-Xmx512m -Xms256m
+      JAVA_OPTS: -Xmx512m -Xms256m
+      CONN_URL: jdbc:postgresql://gof_owner:Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E@dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com/gof
+      DB_USERNAME: gof_owner
+      DB_PASSWORD: Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E
+      DB_SCHEMA: gof_ride_share
+      DB_SSL: true
+      DB_SSLMODE: disable
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/gof/health"]
