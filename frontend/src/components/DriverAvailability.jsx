@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Box,
   VStack,
@@ -38,10 +38,6 @@ const DriverAvailability = () => {
   ];
 
     const API_BASE = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080/api/driver-availability";
-
-  useEffect(() => {
-    loadAvailabilities();
-  }, [driverId]);
 
   const showMessage = (type, text) => {
     setMessage({ type, text });
@@ -120,7 +116,7 @@ const DriverAvailability = () => {
     }
   };
 
-  const loadAvailabilities = async () => {
+  const loadAvailabilities = useCallback(async () => {
     if (!driverId) {
       showMessage("error", "Please enter a Driver ID");
       return;
@@ -145,7 +141,11 @@ const DriverAvailability = () => {
       showMessage("error", "Network error: " + error.message);
       setAvailabilities([]);
     }
-  };
+  }, [driverId, API_BASE]);
+
+  useEffect(() => {
+    loadAvailabilities();
+  }, [loadAvailabilities]);
 
   const clearAll = async () => {
     if (!driverId) {
