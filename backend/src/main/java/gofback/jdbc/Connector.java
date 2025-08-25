@@ -69,13 +69,16 @@ public class Connector {
         // String host = config.getString("db.host", "localhost");
         // String port = config.getString("db.port", "5432");
         // String database = config.getString("db.name", "gof");
-
+        // String host = System.getProperty("db.host", "localhost");
+        // String port = System.getProperty("db.port", "5432");
+        // String database = System.getProperty("db.name", "gof");
         // use neon for debugging, get from database-dev.properties
-        String host = config.getString("db.host", "");
-        String port = config.getString("db.port", "5432");
-        String database = config.getString("db.name", "gof");
+        // String host = config.getString("db.host", "");
+        // String port = config.getString("db.port", "5432");
+        // String database = config.getString("db.name", "gof");
+        String url = System.getProperty("CONN_URL", "");
         
-        return String.format("jdbc:postgresql://%s:%s/%s", host, port, database);
+        return String.format("%s", url);
     }
     
     private static Properties buildConnectionProperties() {
