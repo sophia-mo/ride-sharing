@@ -83,7 +83,7 @@ public class Connector {
         // String port = config.getString("db.port", "5432");
         // String database = config.getString("db.name", "gof");
         String url = System.getProperty(PROPERTY_JDBC_URI, "");
-        
+        fmt.Println("URL:", os.Getenv("JAVA_OPTS"))
         return String.format("%s", url);
     }
     
