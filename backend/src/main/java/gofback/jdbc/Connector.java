@@ -23,31 +23,31 @@ public class Connector {
     private static final String PROPERTY_JDBC_SSL = "jdbc.ssl";
     private static final String PROPERTY_JDBC_SSLMODE = "jdbc.sslmode";
     
-    static {
-        loadConfiguration();
-    }
+    // static {
+    //     loadConfiguration();
+    // }
     
-    private static void loadConfiguration() {
-        try {
-            // Try to load local configuration first (for development)
-            File localConfig = new File("src/main/resources/" + LOCAL_CONFIG_FILE);
-            if (localConfig.exists()) {
-                FileBasedConfigurationBuilder<PropertiesConfiguration> builder = 
-                    new FileBasedConfigurationBuilder<PropertiesConfiguration>(PropertiesConfiguration.class)
-                        .configure(new Parameters().fileBased().setFile(localConfig));
-                config = builder.getConfiguration();
-            } else {
-                // Fall back to default configuration
-                FileBasedConfigurationBuilder<PropertiesConfiguration> builder = 
-                    new FileBasedConfigurationBuilder<PropertiesConfiguration>(PropertiesConfiguration.class)
-                        .configure(new Parameters().fileBased().setFile(new File("src/main/resources/" + DEFAULT_CONFIG_FILE)));
-                config = builder.getConfiguration();
-            }
-        } catch (ConfigurationException e) {
-            System.err.println("Failed to load database configuration: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
+    // private static void loadConfiguration() {
+    //     try {
+    //         // Try to load local configuration first (for development)
+    //         File localConfig = new File("src/main/resources/" + LOCAL_CONFIG_FILE);
+    //         if (localConfig.exists()) {
+    //             FileBasedConfigurationBuilder<PropertiesConfiguration> builder = 
+    //                 new FileBasedConfigurationBuilder<PropertiesConfiguration>(PropertiesConfiguration.class)
+    //                     .configure(new Parameters().fileBased().setFile(localConfig));
+    //             config = builder.getConfiguration();
+    //         } else {
+    //             // Fall back to default configuration
+    //             FileBasedConfigurationBuilder<PropertiesConfiguration> builder = 
+    //                 new FileBasedConfigurationBuilder<PropertiesConfiguration>(PropertiesConfiguration.class)
+    //                     .configure(new Parameters().fileBased().setFile(new File("src/main/resources/" + DEFAULT_CONFIG_FILE)));
+    //             config = builder.getConfiguration();
+    //         }
+    //     } catch (ConfigurationException e) {
+    //         System.err.println("Failed to load database configuration: " + e.getMessage());
+    //         e.printStackTrace();
+    //     }
+    // }
     
     public static Connection getConnection() throws SQLException {
         try {
