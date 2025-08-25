@@ -46,7 +46,7 @@ public class Connector {
             throw new SQLException("PostgreSQL JDBC driver not found", e);
         }
         
-        // Configuration is now system property based
+        // Configuration is now hard-coded, no need to check config
         
         // Build connection URL and properties
         String url = buildConnectionUrl();
@@ -67,35 +67,25 @@ public class Connector {
         // String host = config.getString("db.host", "");
         // String port = config.getString("db.port", "5432");
         // String database = config.getString("db.name", "gof");
-        String url = System.getProperty(PROPERTY_JDBC_URI, "");
-        return String.format("%s", url);
+        // Hard-coded database connection URL (credentials will be passed via Properties)
+        String url = "jdbc:postgresql://dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com:5432/gof";
+        System.out.println("URL:////////////////////////////////////////////" + url);
+        return url;
     }
     
     private static Properties buildConnectionProperties() {
         Properties props = new Properties();
         
-        // User credentials
-        // props.setProperty("user", config.getString("db.username", ""));
-        props.setProperty("user", System.getProperty(PROPERTY_JDBC_USERNAME, ""));
+        // Hard-coded credentials based on your provided config
+        props.setProperty("user", "gof_owner");
+        props.setProperty("password", "Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E");
         
-        // props.setProperty("password", config.getString("db.password", ""));
-        props.setProperty("password", System.getProperty(PROPERTY_JDBC_PASSWORD, ""));
+        // Hard-coded schema
+        props.setProperty("currentSchema", "gof_ride_share");
         
-        // Schema selection (PostgreSQL supports currentSchema)
-        // String schema = config.getString("db.schema", "gof_ride_share");
-        String schema = System.getProperty(PROPERTY_JDBC_SCHEMA, "gof_ride_share");
-        if (schema != null && !schema.isEmpty()) {
-            props.setProperty("currentSchema", schema);
-        }
-        
-        // SSL settings (self-hosted DBs often disable SSL)
-        // props.setProperty("ssl", config.getString("db.ssl", "false"));
-        props.setProperty("ssl", System.getProperty(PROPERTY_JDBC_SSL, "false"));
-        // String sslMode = config.getString("db.sslmode", "disable");
-        String sslMode = System.getProperty(PROPERTY_JDBC_SSLMODE, "disable");
-        if (sslMode != null && !sslMode.isEmpty()) {
-            props.setProperty("sslmode", sslMode);
-        }
+        // Hard-coded SSL settings - SSL required by the database
+        props.setProperty("ssl", "true");
+        props.setProperty("sslmode", "require");
         
         return props;
     }
@@ -108,6 +98,7 @@ public class Connector {
     // }
 
     public static String getConfiguredSchema() {
-        return System.getProperty(PROPERTY_JDBC_SCHEMA, "gof_ride_share");
+        // Hard-coded schema
+        return "gof_ride_share";
     }
 }
