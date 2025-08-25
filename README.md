@@ -2,27 +2,7 @@
 
 ## Project Background
 
-Gang-of-Four is a comprehensive ride-sharing application designed to connect riders with drivers through an intuitive and robust platform. The application facilitates seamless ride requests, driver-rider matching, and complete transaction management with real-time availability scheduling and dynamic fare calculation.
-
-Our platform addresses the growing demand for efficient transportation solutions by providing a scalable, enterprise-grade system that handles complex business logic including user authentication, wallet management, ride lifecycle tracking, and concurrent transaction processing.
-
-The application supports two primary user roles - Riders who can request and manage rides, and Drivers who can set availability schedules and accept ride requests. The system features intelligent fare calculation based on geographic zones, secure payment processing, and comprehensive ride history tracking.
-
-## Key Features
-
-- **User Management**: Secure registration and authentication system with role-based access control
-
-- **Driver Availability**: Flexible scheduling system allowing drivers to set recurring availability windows
-
-- **Ride Matching**: Intelligent system for matching ride requests with available drivers
-
-- **Dynamic Fare Calculation**: Zone-based pricing model covering metro, regional, airport, and interstate trips
-
-- **Wallet System**: Integrated payment solution with balance management and transaction history
-
-- **Real-time Updates**: Live ride status tracking from request to completion
-
-- **Concurrency Management**: Enterprise-grade handling of concurrent operations
+This repo is a comprehensive ride-sharing application designed to connect riders with drivers through an intuitive and robust platform. The application facilitates seamless ride requests, driver-rider matching, and complete transaction management with real-time availability scheduling and dynamic fare calculation.
 
 ## Overview
 
@@ -43,12 +23,12 @@ This repository contains the complete source code and documentation for the Gang
 
 ### Team Info
 
-| Name | Student ID | Unimelb Username | GitHub Username | Email |
-| ---- | ---------- | ---------------- | --------------- | ----- |
-| Mo Chen | 1453286 | mcc3 | sophia-mo | mcc3@student.unimelb.edu.au |
-| Justin Zhang| 1153289| SHENGYEZ | Justinalovado | shengyez@student.unimelb.edu.au |
-| Gaoyuan Hao| 1245722| gaoyuanh | BlueTriangleG | gaoyuanh@student.unimelb.edu.au |
-|Xin Zhou| 1445951 | xzzho10 |XinZhou0417|xzzho10@student.unimelb.edu.au|
+| Name         | Student ID | Unimelb Username | GitHub Username | Email                           |
+| ------------ | ---------- | ---------------- | --------------- | ------------------------------- |
+| Mo Chen      | 1453286    | mcc3             | sophia-mo       | mcc3@student.unimelb.edu.au     |
+| Justin Zhang | 1153289    | SHENGYEZ         | Justinalovado   | shengyez@student.unimelb.edu.au |
+| Gaoyuan Hao  | 1245722    | gaoyuanh         | BlueTriangleG   | gaoyuanh@student.unimelb.edu.au |
+| Xin Zhou     | 1445951    | xzzho10          | XinZhou0417     | xzzho10@student.unimelb.edu.au  |
 
 ## Getting Started
 
@@ -82,6 +62,7 @@ cd backend
 Before running the application, you need to configure the PostgreSQL database connection:
 
 1. Copy the development configuration template:
+
    ```bash
    cp src/main/resources/database-dev.properties src/main/resources/database-local.properties
    ```
@@ -89,11 +70,13 @@ Before running the application, you need to configure the PostgreSQL database co
 2. Edit `database-local.properties` with your Neon PostgreSQL credentials (see `DATABASE_SETUP.md` for detailed instructions)
 
 **Compile the project:**
+
 ```bash
 mvn clean compile
 ```
 
 **Start the backend server:**
+
 ```bash
 mvn jetty:run
 ```
@@ -111,11 +94,13 @@ cd frontend
 ```
 
 **Install dependencies:**
+
 ```bash
 npm install
 ```
 
 **Start the development server:**
+
 ```bash
 npm start
 ```
@@ -149,11 +134,13 @@ Gang-of-Four/
 ### Development Workflow
 
 1. **Backend Development:**
+
    - Modify Java files in `gof/src/main/java/gofback/`
    - Server automatically reloads changes
    - View API documentation at `http://localhost:8080`
 
 2. **Frontend Development:**
+
    - Modify React components in `frontend/src/`
    - Hot reload is enabled for development
    - Access application at `http://localhost:3000`
@@ -166,6 +153,7 @@ Gang-of-Four/
 ### Testing
 
 Run the provided API test script:
+
 ```bash
 cd gof
 ./test_api.sh
@@ -174,14 +162,17 @@ cd gof
 ### Troubleshooting
 
 **Port Already in Use:**
+
 - Backend (8080): Kill existing processes using the port
 - Frontend (3000): React will automatically suggest an alternative port
 
 **Database Issues:**
+
 - Delete `gof/gof.db` and restart backend to reinitialize
 - Check console logs for detailed error messages
 
 **Build Errors:**
+
 - Ensure Java 17+ is installed: `java -version`
 - Clear Maven cache: `mvn clean`
 - Reinstall npm dependencies: `rm -rf node_modules && npm install`
@@ -298,6 +289,6 @@ Response ← JSP/React ← Service Response ← Domain Objects ← Data Mapper �
 
 ## Change Log
 
-|Name|Date|Change Link|
-|----|----|-----------|
-| | | |
+| Name | Date | Change Link |
+| ---- | ---- | ----------- |
+|      |      |             |
