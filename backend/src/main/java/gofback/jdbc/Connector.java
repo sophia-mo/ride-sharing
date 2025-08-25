@@ -119,9 +119,9 @@ public class Connector {
     /**
      * Reload configuration (useful for testing or when config changes)
      */
-    public static void reloadConfiguration() {
-        loadConfiguration();
-    }
+    // public static void reloadConfiguration() {
+    //     loadConfiguration();
+    // }
 
     public static String getConfiguredSchema() {
         if (config == null) {
