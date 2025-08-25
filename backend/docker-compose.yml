@@ -26,7 +26,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      JAVA_OPTS: -Xmx512m -Xms256m
+      JAVA_OPTS: -Xmx512m -Xms256m -Djdbc.uri=jdbc:postgresql://gof_owner:Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E@dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com/gof -Djdbc.username=gof_owner -Djdbc.password=Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E -Dcors.origins.ui=https://gof-ui.onrender.com/ -Djdbc.schema=gof_ride_share -Djdbc.ssl=true -Djdbc.sslmode=disable
       CONN_URL: jdbc:postgresql://gof_owner:Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E@dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com/gof
       DB_USERNAME: gof_owner
       DB_PASSWORD: Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E
