@@ -33,7 +33,7 @@ services:
       DB_SSLMODE: disable
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/gof/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/gof/healthz"]
       interval: 30s
       timeout: 10s
       retries: 3

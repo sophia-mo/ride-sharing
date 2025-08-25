@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import io.github.cdimascio.dotenv.Dotenv;
 
 public class Connector {
     private static final String PROPERTY_DB_URL = "DB_URL";  
@@ -12,17 +13,34 @@ public class Connector {
     private static final String PROPERTY_DB_SCHEMA = "DB_SCHEMA";
     private static final String PROPERTY_DB_SSL = "DB_SSL";
     private static final String PROPERTY_DB_SSLMODE = "DB_SSLMODE";
+    
+    private static final Dotenv dotenv = Dotenv.configure()
+            .directory("./")
+            .ignoreIfMissing()
+            .load();
+    
+    private static String getEnvVar(String key) {
+        return getEnvVar(key, null);
+    }
+    
+    private static String getEnvVar(String key, String defaultValue) {
+        String value = dotenv.get(key);
+        if (value == null) {
+            value = System.getenv(key);
+        }
+        return value != null ? value : defaultValue;
+    }
 
     public static void printProperties() {
-        System.out.println("DB URL: " + System.getProperty(PROPERTY_DB_URL));
-        System.out.println("DB Username: " + System.getProperty(PROPERTY_DB_USERNAME));
-        System.out.println("DB Password: " + System.getProperty(PROPERTY_DB_PASSWORD));
-        System.out.println("DB Schema: " + System.getProperty(PROPERTY_DB_SCHEMA));
-        System.out.println("DB SSL: " + System.getProperty(PROPERTY_DB_SSL));
+        System.out.println("DB URL: " + getEnvVar(PROPERTY_DB_URL));
+        System.out.println("DB Username: " + getEnvVar(PROPERTY_DB_USERNAME));
+        System.out.println("DB Password: " + getEnvVar(PROPERTY_DB_PASSWORD));
+        System.out.println("DB Schema: " + getEnvVar(PROPERTY_DB_SCHEMA));
+        System.out.println("DB SSL: " + getEnvVar(PROPERTY_DB_SSL));
     }
     
     public static Connection getConnection() throws SQLException {
-        // printProperties();
+//         printProperties();
         try {
             // Load the PostgreSQL JDBC driver
             Class.forName("org.postgresql.Driver");
@@ -42,7 +60,7 @@ public class Connector {
     }
     
     private static String buildConnectionUrl() {
-        String url = System.getProperty(PROPERTY_DB_URL);
+        String url = getEnvVar(PROPERTY_DB_URL);
         if (url == null || url.isEmpty()) {
             throw new RuntimeException("DB_URL environment variable is required");
         }
@@ -52,9 +70,9 @@ public class Connector {
     private static Properties buildConnectionProperties() {
         Properties props = new Properties();
         
-        // Get credentials from system properties (set via environment variables in Dockerfile)
-        String username = System.getProperty(PROPERTY_DB_USERNAME);
-        String password = System.getProperty(PROPERTY_DB_PASSWORD);
+        // Get credentials from environment variables (from .env file or Docker environment)
+        String username = getEnvVar(PROPERTY_DB_USERNAME);
+        String password = getEnvVar(PROPERTY_DB_PASSWORD);
         if (username == null || username.isEmpty()) {
             throw new RuntimeException("DB_USERNAME environment variable is required");
         }
@@ -64,15 +82,15 @@ public class Connector {
         props.setProperty("user", username);
         props.setProperty("password", password);
         
-        // Get schema from system properties
-        String schema = System.getProperty(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        // Get schema from environment variables
+        String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
         if (schema != null && !schema.isEmpty()) {
             props.setProperty("currentSchema", schema);
         }
         
-        // Get SSL settings from system properties
-        props.setProperty("ssl", System.getProperty(PROPERTY_DB_SSL, "true"));
-        String sslMode = System.getProperty(PROPERTY_DB_SSLMODE, "require");
+        // Get SSL settings from environment variables
+        props.setProperty("ssl", getEnvVar(PROPERTY_DB_SSL, "true"));
+        String sslMode = getEnvVar(PROPERTY_DB_SSLMODE, "require");
         if (sslMode != null && !sslMode.isEmpty()) {
             props.setProperty("sslmode", sslMode);
         }
@@ -82,6 +100,6 @@ public class Connector {
     
 
     public static String getConfiguredSchema() {
-        return System.getProperty(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        return getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
     }
 }
