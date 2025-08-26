@@ -1,42 +1,46 @@
 package gofback.jdbc;
 
-import org.apache.commons.configuration2.Configuration;
-import org.apache.commons.configuration2.PropertiesConfiguration;
-import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
-import org.apache.commons.configuration2.builder.fluent.Parameters;
-import org.apache.commons.configuration2.ex.ConfigurationException;
-
-import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import io.github.cdimascio.dotenv.Dotenv;
 
 public class Connector {
-    private static Configuration config;
-    // private static final String DEFAULT_CONFIG_FILE = "database.properties";
-    // private static final String LOCAL_CONFIG_FILE = "database-local.properties";
-    private static final String PROPERTY_JDBC_URI = "jdbc.uri";  
-    private static final String PROPERTY_JDBC_USERNAME = "jdbc.username";  
-    private static final String PROPERTY_JDBC_PASSWORD = "jdbc.password"; 
-    private static final String PROPERTY_JDBC_SCHEMA = "jdbc.schema";
-    private static final String PROPERTY_JDBC_SSL = "jdbc.ssl";
-    private static final String PROPERTY_JDBC_SSLMODE = "jdbc.sslmode";
-
-    static {
-        // printProperties();
+    private static final String PROPERTY_DB_URL = "DB_URL";  
+    private static final String PROPERTY_DB_USERNAME = "DB_USERNAME";  
+    private static final String PROPERTY_DB_PASSWORD = "DB_PASSWORD"; 
+    private static final String PROPERTY_DB_SCHEMA = "DB_SCHEMA";
+    private static final String PROPERTY_DB_SSL = "DB_SSL";
+    private static final String PROPERTY_DB_SSLMODE = "DB_SSLMODE";
+    
+    private static final Dotenv dotenv = Dotenv.configure()
+            .directory("./")
+            .ignoreIfMissing()
+            .load();
+    
+    private static String getEnvVar(String key) {
+        return getEnvVar(key, null);
+    }
+    
+    private static String getEnvVar(String key, String defaultValue) {
+        String value = dotenv.get(key);
+        if (value == null) {
+            value = System.getenv(key);
+        }
+        return value != null ? value : defaultValue;
     }
 
     public static void printProperties() {
-        System.out.println("JDBC URI: " + System.getProperty(PROPERTY_JDBC_URI));
-        System.out.println("JDBC Username: " + System.getProperty(PROPERTY_JDBC_USERNAME));
-        System.out.println("JDBC Password: " + System.getProperty(PROPERTY_JDBC_PASSWORD));
-        System.out.println("JDBC Schema: " + System.getProperty(PROPERTY_JDBC_SCHEMA));
-        System.out.println("JDBC SSL: " + System.getProperty(PROPERTY_JDBC_SSL));
+        System.out.println("DB URL: " + getEnvVar(PROPERTY_DB_URL));
+        System.out.println("DB Username: " + getEnvVar(PROPERTY_DB_USERNAME));
+        System.out.println("DB Password: " + getEnvVar(PROPERTY_DB_PASSWORD));
+        System.out.println("DB Schema: " + getEnvVar(PROPERTY_DB_SCHEMA));
+        System.out.println("DB SSL: " + getEnvVar(PROPERTY_DB_SSL));
     }
     
     public static Connection getConnection() throws SQLException {
-        // printProperties();
+//         printProperties();
         try {
             // Load the PostgreSQL JDBC driver
             Class.forName("org.postgresql.Driver");
@@ -46,7 +50,7 @@ public class Connector {
             throw new SQLException("PostgreSQL JDBC driver not found", e);
         }
         
-        // Configuration is now hard-coded, no need to check config
+        // Configuration loaded from environment variables
         
         // Build connection URL and properties
         String url = buildConnectionUrl();
@@ -56,49 +60,46 @@ public class Connector {
     }
     
     private static String buildConnectionUrl() {
-
-        // String host = config.getString("db.host", "localhost");
-        // String port = config.getString("db.port", "5432");
-        // String database = config.getString("db.name", "gof");
-        // String host = System.getProperty("db.host", "localhost");
-        // String port = System.getProperty("db.port", "5432");
-        // String database = System.getProperty("db.name", "gof");
-        // use neon for debugging, get from database-dev.properties
-        // String host = config.getString("db.host", "");
-        // String port = config.getString("db.port", "5432");
-        // String database = config.getString("db.name", "gof");
-        // Hard-coded database connection URL (credentials will be passed via Properties)
-        String url = "jdbc:postgresql://dpg-d2jkabndiees73cbn500-a.singapore-postgres.render.com:5432/gof";
-        System.out.println("URL:////////////////////////////////////////////" + url);
+        String url = getEnvVar(PROPERTY_DB_URL);
+        if (url == null || url.isEmpty()) {
+            throw new RuntimeException("DB_URL environment variable is required");
+        }
         return url;
     }
     
     private static Properties buildConnectionProperties() {
         Properties props = new Properties();
         
-        // Hard-coded credentials based on your provided config
-        props.setProperty("user", "gof_owner");
-        props.setProperty("password", "Fl9tWjEtwKASd2nbmOGV6x2Jlv3WTB2E");
+        // Get credentials from environment variables (from .env file or Docker environment)
+        String username = getEnvVar(PROPERTY_DB_USERNAME);
+        String password = getEnvVar(PROPERTY_DB_PASSWORD);
+        if (username == null || username.isEmpty()) {
+            throw new RuntimeException("DB_USERNAME environment variable is required");
+        }
+        if (password == null || password.isEmpty()) {
+            throw new RuntimeException("DB_PASSWORD environment variable is required");
+        }
+        props.setProperty("user", username);
+        props.setProperty("password", password);
         
-        // Hard-coded schema
-        props.setProperty("currentSchema", "gof_ride_share");
+        // Get schema from environment variables
+        String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        if (schema != null && !schema.isEmpty()) {
+            props.setProperty("currentSchema", schema);
+        }
         
-        // Hard-coded SSL settings - SSL required by the database
-        props.setProperty("ssl", "true");
-        props.setProperty("sslmode", "require");
+        // Get SSL settings from environment variables
+        props.setProperty("ssl", getEnvVar(PROPERTY_DB_SSL, "true"));
+        String sslMode = getEnvVar(PROPERTY_DB_SSLMODE, "require");
+        if (sslMode != null && !sslMode.isEmpty()) {
+            props.setProperty("sslmode", sslMode);
+        }
         
         return props;
     }
     
-    /**
-     * Reload configuration (useful for testing or when config changes)
-     */
-    // public static void reloadConfiguration() {
-    //     loadConfiguration();
-    // }
 
     public static String getConfiguredSchema() {
-        // Hard-coded schema
-        return "gof_ride_share";
+        return getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
     }
 }

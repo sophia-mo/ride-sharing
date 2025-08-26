@@ -1,5 +1,15 @@
-import React, { useState, useEffect } from "react";
-import "./DriverAvailability.css";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Box,
+  VStack,
+  HStack,
+  Heading,
+  Input,
+  Checkbox,
+  Button,
+  Text,
+  Flex
+} from "@chakra-ui/react";
 
 const DriverAvailability = () => {
   const [driverId, setDriverId] = useState("driver_001");
@@ -28,10 +38,6 @@ const DriverAvailability = () => {
   ];
 
     const API_BASE = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080/api/driver-availability";
-
-  useEffect(() => {
-    loadAvailabilities();
-  }, [driverId]);
 
   const showMessage = (type, text) => {
     setMessage({ type, text });
@@ -110,7 +116,7 @@ const DriverAvailability = () => {
     }
   };
 
-  const loadAvailabilities = async () => {
+  const loadAvailabilities = useCallback(async () => {
     if (!driverId) {
       showMessage("error", "Please enter a Driver ID");
       return;
@@ -135,7 +141,11 @@ const DriverAvailability = () => {
       showMessage("error", "Network error: " + error.message);
       setAvailabilities([]);
     }
-  };
+  }, [driverId, API_BASE]);
+
+  useEffect(() => {
+    loadAvailabilities();
+  }, [loadAvailabilities]);
 
   const clearAll = async () => {
     if (!driverId) {
@@ -174,90 +184,123 @@ const DriverAvailability = () => {
   };
 
   return (
-    <div className="driver-availability-container">
-      <h1>Driver Availability</h1>
-      <h2>Set Driver Availability</h2>
-      <form onSubmit={handleSubmit} className="availability-form">
-        <div className="form-group">
-          <label htmlFor="driverId">Driver ID:</label>
-          <input
-            type="text"
-            id="driverId"
-            value={driverId}
-            onChange={(e) => setDriverId(e.target.value)}
-            required
-          />
-        </div>
+    <Box maxW="800px" mx="auto" p={6} minH="100vh">
+      <VStack spacing={6} align="stretch">
+        <Heading as="h1" size="xl" textAlign="center">
+          Driver Availability
+        </Heading>
 
-        <div className="form-group">
-          <label>Days of Week:</label>
-          <div className="days-grid">
-            {daysOfWeek.map((day) => (
-              <label key={day.key} className="day-checkbox">
-                <input
-                  type="checkbox"
-                  checked={selectedDays[day.key]}
-                  onChange={() => handleDayChange(day.key)}
+        <Box p={6} border="1px" borderRadius="md">
+          <Heading as="h2" size="md" mb={4}>
+            Set Driver Availability
+          </Heading>
+
+          <form onSubmit={handleSubmit}>
+            <VStack spacing={4} align="stretch">
+              <Box>
+                <Text mb={2} fontWeight="bold">Driver ID:</Text>
+                <Input
+                  type="text"
+                  id="driverId"
+                  value={driverId}
+                  onChange={(e) => setDriverId(e.target.value)}
+                  required
                 />
-                {day.label}
-              </label>
-            ))}
-          </div>
-        </div>
+              </Box>
 
-        <div className="form-group">
-          <label htmlFor="startTime">Start Time (HH:mm):</label>
-          <input
-            type="time"
-            id="startTime"
-            value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
-            required
-          />
-        </div>
+              <Box>
+                <Text mb={2} fontWeight="bold">Days of Week:</Text>
+                <Flex wrap="wrap" gap={3} mt={2}>
+                  {daysOfWeek.map((day) => (
+                    <Checkbox.Root
+                      key={day.key}
+                      checked={selectedDays[day.key]}
+                      onChange={() => handleDayChange(day.key)}
+                    >
+                      <Checkbox.HiddenInput />
+                      <Checkbox.Control />
+                      <Checkbox.Label>{day.label}</Checkbox.Label>
+                    </Checkbox.Root>
+                  ))}
+                </Flex>
+              </Box>
 
-        <div className="form-group">
-          <label htmlFor="endTime">End Time (HH:mm):</label>
-          <input
-            type="time"
-            id="endTime"
-            value={endTime}
-            onChange={(e) => setEndTime(e.target.value)}
-            required
-          />
-        </div>
+                <HStack spacing={4}>
+                  <Box flex="1">
+                    <Text mb={2} fontWeight="bold">Start Time (HH:mm):</Text>
+                    <Input
+                      type="time"
+                      id="startTime"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      required
+                    />
+                  </Box>
 
-        <div className="button-group">
-          <button type="submit">Set Availability</button>
-          <button type="button" onClick={loadAvailabilities}>
-            Load Availabilities
-          </button>
-          <button type="button" onClick={clearAll}>
-            Clear All
-          </button>
-        </div>
-      </form>
+                  <Box flex="1">
+                    <Text mb={2} fontWeight="bold">End Time (HH:mm):</Text>
+                    <Input
+                      type="time"
+                      id="endTime"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      required
+                    />
+                  </Box>
+                </HStack>
+              {/*Operation buttons*/}
+              <Flex gap={3} wrap="wrap" pt={2}>
+                <Button type="submit" flex="1" minW="120px">
+                  Set Availability
+                </Button>
+                <Button type="button" onClick={loadAvailabilities} variant="outline" flex="1" minW="120px">
+                  Load Availabilities
+                </Button>
+                <Button type="button" onClick={clearAll} variant="outline" flex="1" minW="120px">
+                  Clear All
+                </Button>
+              </Flex>
+            </VStack>
+          </form>
+        </Box>
 
-      {message.text && (
-        <div className={`message ${message.type}`}>{message.text}</div>
-      )}
-
-      <h2>Current Availabilities</h2>
-      <div className="availability-list">
-        {availabilities.length === 0 ? (
-          <p>No availabilities set for this driver.</p>
-        ) : (
-          availabilities.map((availability) => (
-            <div key={availability.id} className="availability-item">
-              <strong>{availability.dayOfWeek}</strong>:{availability.startTime}{" "}
-              - {availability.endTime}({availability.durationHours} hours)
-              <br />
-              <small>ID: {availability.id}</small>
-            </div>
-          ))
+        {/*--------Error messages--------*/}
+        {message.text && (
+          <Box p={4} borderRadius="md" border="1px">
+            {message.text}
+          </Box>
         )}
-      </div>
-    </div>
+
+        {/*--------Existing Availabilities display--------*/}
+        <Box p={6} border="1px" borderRadius="md">
+          <Heading as="h2" size="md" mb={4}>
+            Current Availabilities
+          </Heading>
+
+          {availabilities.length === 0 ? (
+            <Text>No availabilities set for this driver.</Text>
+          ) : (
+            <VStack spacing={3} align="stretch">
+              {availabilities.map((availability) => (
+                <Box
+                  key={availability.id}
+                  p={4}
+                  borderRadius="md"
+                  border="1px"
+                >
+                  <Text fontWeight="bold">
+                    {availability.dayOfWeek}: {availability.startTime} - {availability.endTime} ({availability.durationHours} hours)
+                  </Text>
+                  <Text fontSize="sm" mt={1}>
+                    ID: {availability.id}
+                  </Text>
+                </Box>
+              ))}
+            </VStack>
+          )}
+        </Box>
+      </VStack>
+    </Box>
   );
 };
 
