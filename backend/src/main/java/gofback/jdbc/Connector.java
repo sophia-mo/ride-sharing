@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import io.github.cdimascio.dotenv.Dotenv;
 
 public class Connector {
@@ -14,20 +16,38 @@ public class Connector {
     private static final String PROPERTY_DB_SSL = "DB_SSL";
     private static final String PROPERTY_DB_SSLMODE = "DB_SSLMODE";
     
-    private static final Dotenv dotenv = Dotenv.configure()
-            .directory("./")
-            .ignoreIfMissing()
-            .load();
+    private static final String RENDER_ENV_FILE = "/etc/secrets/.env";
+    
+    private static Dotenv renderDotenv;
+    private static boolean isRenderDeployment;
+    
+    static {
+        isRenderDeployment = Files.exists(Paths.get(RENDER_ENV_FILE));
+        
+        if (isRenderDeployment) {
+            renderDotenv = Dotenv.configure()
+                    .directory("/etc/secrets/")
+                    .filename(".env")
+                    .ignoreIfMissing()
+                    .load();
+        }
+    }
     
     private static String getEnvVar(String key) {
         return getEnvVar(key, null);
     }
     
     private static String getEnvVar(String key, String defaultValue) {
-        String value = dotenv.get(key);
+        String value = null;
+        
+        if (isRenderDeployment && renderDotenv != null) {
+            value = renderDotenv.get(key);
+        }
+        
         if (value == null) {
             value = System.getenv(key);
         }
+        
         return value != null ? value : defaultValue;
     }
 
