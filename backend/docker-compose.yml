@@ -19,7 +19,7 @@ services:
       timeout: 10s
       retries: 5
 
-  gof-app:
+  gof-api:
     build:
       context: .
       dockerfile: Dockerfile
