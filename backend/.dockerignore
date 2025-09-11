@@ -1,7 +1,7 @@
 target
 .git
 .gitignore
-BACKEND_API.md
+README.md
 .DS_Store
 *.log
 docker-compose.yml
