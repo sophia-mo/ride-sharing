@@ -1,13 +1,15 @@
 import React from 'react';
 import './App.css';
-import DriverAvailability from "./components/DriverAvailability";
-import {Provider} from "./components/ui/provider";
+import { Provider } from "./components/ui/provider";
+import Layout from './components/layout/Layout';
+import LandingPage from './pages/LandingPage';
 
 function App() {
-
   return (
     <Provider>
-      <DriverAvailability/>
+      <Layout>
+        <LandingPage />
+      </Layout>
     </Provider>
   );
 }
