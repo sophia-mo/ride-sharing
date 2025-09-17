@@ -10,10 +10,10 @@ read -s REMOTE_PASSWORD
 # Export data from remote database
 echo "Exporting data from remote database..."
 PGPASSWORD="$REMOTE_PASSWORD" pg_dump \
-  -h dpg-d358a6r3fgac73b8cabg-a.singapore-postgres.render.com/gof1 \
+  -h dpg-d358a6r3fgac73b8cabg-a.singapore-postgres.render.com \
   -p 5432 \
   -U gof_owner \
-  -d gof \
+  -d gof1 \
   --schema=gof_ride_share \
   --data-only \
   --inserts \
