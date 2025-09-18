@@ -24,6 +24,7 @@ const LoginModal = ({ isOpen, onClose }) => {
   const [error, setError] = useState('');
   const { login } = useAppStore();
   const navigate = useNavigate();
+  // TODO: add registration section
 
   const handleLogin = () => {
 
@@ -73,6 +74,7 @@ const LoginModal = ({ isOpen, onClose }) => {
       >
         <DialogHeader>
           <DialogTitle>Login</DialogTitle>
+          Current Dummy users are "driver" and "rider" with no password
           <DialogCloseTrigger />
         </DialogHeader>
         <DialogBody>
