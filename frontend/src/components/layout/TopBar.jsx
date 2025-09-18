@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Flex,
@@ -7,22 +7,26 @@ import {
   Avatar,
   Menu,
   Portal,
+  Text,
 } from '@chakra-ui/react';
 import { BiMenu } from "react-icons/bi";
 import useAppStore from '../../store/useAppStore';
+import LoginModal from '../ui/LoginModal';
 
 const TopBar = () => {
-  const { toggleSidebar, user, isAuthenticated } = useAppStore();
+  const { toggleSidebar, user, isAuthenticated, userRole, logout } = useAppStore();
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   const handleLogin = () => {
-    console.log('Navigate to login');
+    setIsLoginModalOpen(true);
+  };
+
+  const handleCloseLoginModal = () => {
+    setIsLoginModalOpen(false);
   };
 
   return (
-    <Box 
-      // bg="white"
-      // borderBottom="1px"
-      // borderColor="gray.200"
+    <Box
       px={4} 
       py={2}
       position="sticky"
@@ -37,25 +41,23 @@ const TopBar = () => {
             onClick={toggleSidebar}
             aria-label="Toggle sidebar"
           />
-          <text>The Ride share, By Gang of Four</text>
+          <Text>The Ride share, By Gang of Four</Text>
         </Flex>
         
         <Box>
           {isAuthenticated ? (
             <Menu.Root>
               <Menu.Trigger asChild>
-                <Avatar 
-                  size="sm" 
-                  name={user?.name || 'User'} 
-                  cursor="pointer"
-                />
+                <Avatar.Root>
+                  <Avatar.Fallback name="R" />
+                </Avatar.Root>
               </Menu.Trigger>
               <Portal>
                 <Menu.Positioner>
                   <Menu.Content>
-                    <Menu.Item value="profile">Profile</Menu.Item>
+                    <Menu.Item value="profile">Profile ({userRole})</Menu.Item>
                     <Menu.Item value="settings">Settings</Menu.Item>
-                    <Menu.Item value="logout">Logout</Menu.Item>
+                    <Menu.Item value="logout" onClick={logout}>Logout</Menu.Item>
                   </Menu.Content>
                 </Menu.Positioner>
               </Portal>
@@ -71,6 +73,10 @@ const TopBar = () => {
           )}
         </Box>
       </Flex>
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={handleCloseLoginModal}
+      />
     </Box>
   );
 };
