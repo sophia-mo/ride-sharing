@@ -35,7 +35,8 @@ const Sidebar = () => {
 
     if (userRole === 'rider') {
       return [
-        { label: 'Dashboard', path: '/rider' }
+        { label: 'Dashboard', path: '/rider' },
+        { label: 'Request Ride', path: '/rider/request' }
       ];
     }
 
