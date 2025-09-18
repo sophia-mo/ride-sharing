@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS driver_availability (
 -- Postcode table
 CREATE TABLE IF NOT EXISTS postcode (
     code VARCHAR(10) PRIMARY KEY,
-    area VARCHAR(255),
+    area VARCHAR(255)
 );
 
 -- Ride table
