@@ -6,6 +6,8 @@ import Layout from './components/layout/Layout';
 import LandingPage from './pages/LandingPage';
 import DriverHomePage from './pages/DriverHomePage';
 import RiderHomePage from './pages/RiderHomePage';
+import DriverAvailabilityPage from './pages/DriverAvailabilityPage';
+import DriverViewRidesPage from './pages/DriverViewRidesPage';
 import useAppStore from './store/useAppStore';
 
 function App() {
@@ -43,6 +45,26 @@ function App() {
               element={
                 isAuthenticated && userRole === 'rider' ? (
                   <RiderHomePage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/driver/availability"
+              element={
+                isAuthenticated && userRole === 'driver' ? (
+                  <DriverAvailabilityPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/driver/rides"
+              element={
+                isAuthenticated && userRole === 'driver' ? (
+                  <DriverViewRidesPage />
                 ) : (
                   <Navigate to="/" replace />
                 )

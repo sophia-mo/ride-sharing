@@ -10,33 +10,46 @@ import {
   Portal,
   useBreakpointValue,
 } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
 import useAppStore from '../../store/useAppStore';
 
 const Sidebar = () => {
-  const { isSidebarOpen, closeSidebar, isAuthenticated } = useAppStore();
+  const { isSidebarOpen, closeSidebar, isAuthenticated, userRole } = useAppStore();
   const isMobile = useBreakpointValue({ base: true, md: false });
+  const navigate = useNavigate();
 
-  const navigationItems = [
-    { label: 'Landing', path: '/' },
-    { label: 'Login', path: '/login', showWhenNotAuth: true },
-    { label: 'Driver Home', path: '/driver/home', requiresAuth: true },
-    { label: 'Driver Rides', path: '/driver/rides', requiresAuth: true },
-    { label: 'Driver Availability', path: '/driver/availability', requiresAuth: true },
-    { label: 'Rider Home', path: '/rider/home', requiresAuth: true },
-  ];
+  const getNavigationItems = () => {
+    if (!isAuthenticated) {
+      return [
+        { label: 'Landing', path: '/' }
+      ];
+    }
+
+    if (userRole === 'driver') {
+      return [
+        { label: 'Dashboard', path: '/driver' },
+        { label: 'Availability', path: '/driver/availability' },
+        { label: 'Rides', path: '/driver/rides' }
+      ];
+    }
+
+    if (userRole === 'rider') {
+      return [
+        { label: 'Dashboard', path: '/rider' }
+      ];
+    }
+
+    return [];
+  };
 
   const handleNavigation = (path) => {
-    console.log(`Navigate to: ${path}`);
+    navigate(path);
     if (isMobile) {
       closeSidebar();
     }
   };
 
-  const filteredItems = navigationItems.filter(item => {
-    if (item.requiresAuth && !isAuthenticated) return false;
-    return !(item.showWhenNotAuth && isAuthenticated);
-
-  });
+  const navigationItems = getNavigationItems();
 
   const sidebarContent = (
     <VStack spacing={2} align="stretch">
@@ -44,7 +57,7 @@ const Sidebar = () => {
         Navigation
       </Text>
       <Separator />
-      {filteredItems.map((item) => (
+      {navigationItems.map((item) => (
         <Button
           key={item.path}
           variant="ghost"
