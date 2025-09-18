@@ -22,8 +22,8 @@ public class SchemaInitialiser {
 			originalAutoCommit = connection.getAutoCommit();
 			connection.setAutoCommit(false);
 
-			if (schemaExists(connection, schemaName)) {
-				System.out.println("Schema '" + schemaName + "' already exists. Skipping initialisation.");
+			if (schemaExists(connection, schemaName) && tablesExist(connection, schemaName)) {
+				System.out.println("Schema '" + schemaName + "' and tables already exist. Skipping initialisation.");
 				connection.commit();
 				return;
 			}
@@ -86,8 +86,54 @@ public class SchemaInitialiser {
 		}
 	}
 
+	private static boolean tablesExist(Connection connection, String schemaName) {
+		String sql = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = 'app_user'";
+		try (PreparedStatement ps = connection.prepareStatement(sql)) {
+			ps.setString(1, schemaName);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next()) {
+					return rs.getInt(1) > 0;
+				}
+			}
+		} catch (SQLException e) {
+			System.err.println("Error checking table existence: " + e.getMessage());
+			return false; // If check fails, fall back to initialising
+		}
+		return false;
+	}
+
 	private static String quoteIdentifier(String identifier) {
 		// Escape any embedded quotes and wrap with quotes
 		return '"' + identifier.replace("\"", "\"\"") + '"';
+	}
+
+	public static void main(String[] args) {
+		try {
+			// Load .env file from parent directory for development
+			io.github.cdimascio.dotenv.Dotenv dotenv = io.github.cdimascio.dotenv.Dotenv.configure()
+				.directory("../")
+				.filename(".env")
+				.ignoreIfMissing()
+				.load();
+
+			// Set environment variables
+			System.setProperty("ENVIRONMENT", "development");
+			System.setProperty("DB_URL", dotenv.get("DB_URL"));
+			System.setProperty("DB_USERNAME", dotenv.get("DB_USERNAME"));
+			System.setProperty("DB_PASSWORD", dotenv.get("DB_PASSWORD"));
+			System.setProperty("DB_SCHEMA", dotenv.get("DB_SCHEMA"));
+			System.setProperty("DB_SSL", dotenv.get("DB_SSL"));
+			System.setProperty("DB_SSLMODE", dotenv.get("DB_SSLMODE"));
+
+			System.out.println("Loaded DB_URL: " + dotenv.get("DB_URL"));
+
+			java.sql.Connection connection = gofback.jdbc.Connector.getConnection();
+			initializeSchema(connection);
+			connection.close();
+			System.out.println("Schema initialization completed successfully!");
+		} catch (Exception e) {
+			System.err.println("Failed to initialize schema: " + e.getMessage());
+			e.printStackTrace();
+		}
 	}
 }

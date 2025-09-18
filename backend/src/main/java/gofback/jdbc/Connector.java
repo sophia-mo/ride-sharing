@@ -9,27 +9,47 @@ import java.nio.file.Paths;
 import io.github.cdimascio.dotenv.Dotenv;
 
 public class Connector {
-    private static final String PROPERTY_DB_URL = "DB_URL";  
-    private static final String PROPERTY_DB_USERNAME = "DB_USERNAME";  
-    private static final String PROPERTY_DB_PASSWORD = "DB_PASSWORD"; 
+    private static final String PROPERTY_DB_URL = "DB_URL";
+    private static final String PROPERTY_DB_USERNAME = "DB_USERNAME";
+    private static final String PROPERTY_DB_PASSWORD = "DB_PASSWORD";
     private static final String PROPERTY_DB_SCHEMA = "DB_SCHEMA";
     private static final String PROPERTY_DB_SSL = "DB_SSL";
     private static final String PROPERTY_DB_SSLMODE = "DB_SSLMODE";
-    
+    private static final String PROPERTY_ENVIRONMENT = "ENVIRONMENT";
+
     private static final String RENDER_ENV_FILE = "/etc/secrets/.env";
-    
-    private static Dotenv renderDotenv;
+
+    private static Dotenv dotenv;
     private static boolean isRenderDeployment;
-    
+
     static {
-        isRenderDeployment = Files.exists(Paths.get(RENDER_ENV_FILE));
-        
+        String environment = System.getProperty(PROPERTY_ENVIRONMENT, System.getenv(PROPERTY_ENVIRONMENT));
+        if (environment == null) environment = "production"; // Default to production
+
+        isRenderDeployment = "production".equals(environment) && Files.exists(Paths.get(RENDER_ENV_FILE));
+
         if (isRenderDeployment) {
-            renderDotenv = Dotenv.configure()
+            // Render deployment: use /etc/secrets/.env
+            dotenv = Dotenv.configure()
                     .directory("/etc/secrets/")
                     .filename(".env")
                     .ignoreIfMissing()
                     .load();
+        } else {
+            // Local development: use environment-specific .env files
+            String envFile = ".env." + environment;
+            dotenv = Dotenv.configure()
+                    .filename(envFile)
+                    .ignoreIfMissing()
+                    .load();
+
+            // Fallback to default .env if environment-specific file doesn't exist
+            if (dotenv.get("DB_URL") == null) {
+                dotenv = Dotenv.configure()
+                        .filename(".env")
+                        .ignoreIfMissing()
+                        .load();
+            }
         }
     }
     
@@ -39,24 +59,34 @@ public class Connector {
     
     private static String getEnvVar(String key, String defaultValue) {
         String value = null;
-        
-        if (isRenderDeployment && renderDotenv != null) {
-            value = renderDotenv.get(key);
+
+        // Check system properties first (for programmatic setting)
+        value = System.getProperty(key);
+
+        if (value == null && dotenv != null) {
+            value = dotenv.get(key);
         }
-        
+
         if (value == null) {
             value = System.getenv(key);
         }
-        
+
         return value != null ? value : defaultValue;
     }
 
     public static void printProperties() {
+        String environment = getEnvVar(PROPERTY_ENVIRONMENT, "local");
+        System.out.println("Environment: " + environment);
+        System.out.println("Is Render Deployment: " + isRenderDeployment);
         System.out.println("DB URL: " + getEnvVar(PROPERTY_DB_URL));
         System.out.println("DB Username: " + getEnvVar(PROPERTY_DB_USERNAME));
         System.out.println("DB Password: " + getEnvVar(PROPERTY_DB_PASSWORD));
         System.out.println("DB Schema: " + getEnvVar(PROPERTY_DB_SCHEMA));
         System.out.println("DB SSL: " + getEnvVar(PROPERTY_DB_SSL));
+    }
+
+    public static String getCurrentEnvironment() {
+        return getEnvVar(PROPERTY_ENVIRONMENT, "production");
     }
     
     public static Connection getConnection() throws SQLException {

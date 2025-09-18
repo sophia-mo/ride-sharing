@@ -1,0 +1,44 @@
+services:
+  gof-api:
+    build:
+      context: backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      JAVA_OPTS: -Xmx512m -Xms256m
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SCHEMA: ${DB_SCHEMA:-gof_ride_share}
+      DB_SSL: ${DB_SSL:-true}
+      DB_SSLMODE: ${DB_SSLMODE:-require}
+    networks:
+      - gof-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  gof-ui:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_ENVIRONMENT: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gof-api
+    networks:
+      - gof-net
+    restart: unless-stopped
+
+
+networks:
+  gof-net:
+    driver: bridge
