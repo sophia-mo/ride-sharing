@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   SimpleGrid,
-  Badge,
 } from '@chakra-ui/react';
 
 const DriverViewRidesPage = () => {

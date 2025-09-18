@@ -6,7 +6,6 @@ import {
   Text,
   Button,
   Input,
-  Select,
   Card,
   Separator,
   Badge,
