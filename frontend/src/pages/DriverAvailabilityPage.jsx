@@ -29,7 +29,7 @@ const DriverAvailabilityPage = () => {
       endTime: '14:00',
       days: ['Saturday']
     }
-  ]);
+  ]); // TODO: replace with data fetch logic
 
   const [newAvailability, setNewAvailability] = useState({
     startTime: '09:00',
@@ -56,16 +56,18 @@ const DriverAvailabilityPage = () => {
       }]);
       setNewAvailability({ startTime: '09:00', endTime: '17:00', days: [] });
     }
+    // TODO: add creation/update logic.
   };
 
   const handleDeleteAvailability = (id) => {
     setAvailabilities(prev => prev.filter(item => item.id !== id));
+    // TODO: add deletion logic
   };
 
-  const handleGridAvailabilityChange = (gridAvailability) => {
-    console.log('Grid availability changed:', gridAvailability);
-    // TODO: Integrate with main availability state
-  };
+  // const handleGridAvailabilityChange = (gridAvailability) => {
+  //   console.log('Grid availability changed:', gridAvailability);
+  //   // TODO: Integrate with main availability state (unimportant)
+  // };
 
   return (
     <Box p={6} maxW="800px" mx="auto">
@@ -192,9 +194,9 @@ const DriverAvailabilityPage = () => {
         <Separator />
 
         {/* When2Meet Style Grid - Canvas Version */}
-        <Box>
-          <AvailabilityGridCanvas onAvailabilityChange={handleGridAvailabilityChange} />
-        </Box>
+        {/*<Box>*/}
+        {/*  <AvailabilityGridCanvas onAvailabilityChange={handleGridAvailabilityChange} />*/}
+        {/*</Box>*/}
       </VStack>
     </Box>
   );
