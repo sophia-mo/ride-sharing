@@ -47,10 +47,10 @@ const TopBar = () => {
         <Box>
           {isAuthenticated ? (
             <Menu.Root>
-              <Menu.Trigger asChild>
-                <Avatar.Root>
-                  <Avatar.Fallback name="R" />
-                </Avatar.Root>
+              <Menu.Trigger rounded="full" focusRing="outside" >
+                  <Avatar.Root>
+                    <Avatar.Fallback name="User" />
+                  </Avatar.Root>
               </Menu.Trigger>
               <Portal>
                 <Menu.Positioner>
