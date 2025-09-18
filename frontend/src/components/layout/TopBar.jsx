@@ -7,9 +7,9 @@ import {
   Avatar,
   Menu,
   Portal,
-  Text,
+  Text, Separator,
 } from '@chakra-ui/react';
-import { BiMenu } from "react-icons/bi";
+import { BiMenu, BiLogOut, BiCog, BiSolidUserCircle  } from "react-icons/bi";
 import useAppStore from '../../store/useAppStore';
 import LoginModal from '../ui/LoginModal';
 
@@ -55,9 +55,19 @@ const TopBar = () => {
               <Portal>
                 <Menu.Positioner>
                   <Menu.Content>
-                    <Menu.Item value="profile">Profile ({userRole})</Menu.Item>
-                    <Menu.Item value="settings">Settings</Menu.Item>
-                    <Menu.Item value="logout" onClick={logout}>Logout</Menu.Item>
+                    <Menu.Item value="profile">
+                      <BiSolidUserCircle />
+                      Profile ({userRole})
+                    </Menu.Item>
+                    <Menu.Item value="settings">
+                      <BiCog />
+                      Settings
+                    </Menu.Item>
+                    <Separator />
+                    <Menu.Item value="logout" color="fg.error" onClick={logout}>
+                      <BiLogOut />
+                      Logout
+                    </Menu.Item>
                   </Menu.Content>
                 </Menu.Positioner>
               </Portal>
