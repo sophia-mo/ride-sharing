@@ -43,7 +43,7 @@ const DriverAvailability = () => {
         if (environment === 'development') {
             return "http://localhost:8080/api";
         }
-        return "https://gof-backend.onrender.com/api";
+        return "https://gof-api.onrender.com/api";
     };
 
     const API_BASE_URL = getApiBaseUrl();
