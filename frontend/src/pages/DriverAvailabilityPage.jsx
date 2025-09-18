@@ -13,6 +13,7 @@ import {
   IconButton,
 } from '@chakra-ui/react';
 import { BiTrash, BiPlus } from 'react-icons/bi';
+import AvailabilityGridCanvas from '../components/ui/AvailabilityGridCanvas';
 
 const DriverAvailabilityPage = () => {
   const [availabilities, setAvailabilities] = useState([
@@ -59,6 +60,11 @@ const DriverAvailabilityPage = () => {
 
   const handleDeleteAvailability = (id) => {
     setAvailabilities(prev => prev.filter(item => item.id !== id));
+  };
+
+  const handleGridAvailabilityChange = (gridAvailability) => {
+    console.log('Grid availability changed:', gridAvailability);
+    // TODO: Integrate with main availability state
   };
 
   return (
@@ -181,6 +187,13 @@ const DriverAvailabilityPage = () => {
               </VStack>
             </Card.Body>
           </Card.Root>
+        </Box>
+
+        <Separator />
+
+        {/* When2Meet Style Grid - Canvas Version */}
+        <Box>
+          <AvailabilityGridCanvas onAvailabilityChange={handleGridAvailabilityChange} />
         </Box>
       </VStack>
     </Box>
