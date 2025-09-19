@@ -2,12 +2,10 @@ package gofback.service;
 
 import gofback.datasource.RideDAO;
 import gofback.domain.*;
-import gofback.jdbc.Connector;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
 
 import java.math.BigDecimal;
-import java.sql.*;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -54,18 +52,6 @@ public class RideService {
                 return ServiceResult.failure("Pickup and destination postcodes are required");
             }
 
-            // Validate postcode format (4-digit numbers)
-            if (!isValidPostcode(pickupPostcode)) {
-                return ServiceResult.failure("Invalid pickup postcode format. Must be 4 digits.");
-            }
-            if (!isValidPostcode(destinationPostcode)) {
-                return ServiceResult.failure("Invalid destination postcode format. Must be 4 digits.");
-            }
-
-            // Ensure postcodes exist in database
-            if (!ensurePostcodeExists(pickupPostcode) || !ensurePostcodeExists(destinationPostcode)) {
-                return ServiceResult.failure("Failed to process postcodes");
-            }
 
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
@@ -109,18 +95,6 @@ public class RideService {
                 return ServiceResult.failure("Scheduled time cannot be null");
             }
 
-            // Validate postcode format (4-digit numbers)
-            if (!isValidPostcode(pickupPostcode)) {
-                return ServiceResult.failure("Invalid pickup postcode format. Must be 4 digits.");
-            }
-            if (!isValidPostcode(destinationPostcode)) {
-                return ServiceResult.failure("Invalid destination postcode format. Must be 4 digits.");
-            }
-
-            // Ensure postcodes exist in database
-            if (!ensurePostcodeExists(pickupPostcode) || !ensurePostcodeExists(destinationPostcode)) {
-                return ServiceResult.failure("Failed to process postcodes");
-            }
 
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
@@ -429,98 +403,4 @@ public class RideService {
         }
     }
 
-    /**
-     * Validate postcode format - must be exactly 4 digits
-     */
-    private boolean isValidPostcode(String postcode) {
-        if (postcode == null || postcode.trim().isEmpty()) {
-            return false;
-        }
-
-        String trimmed = postcode.trim();
-        if (trimmed.length() != 4) {
-            return false;
-        }
-
-        try {
-            Integer.parseInt(trimmed);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    /**
-     * Ensure postcode exists in database, create if it doesn't exist
-     */
-    private boolean ensurePostcodeExists(String postcode) {
-        try (Connection conn = Connector.getConnection()) {
-            // Check if postcode already exists
-            String checkSql = "SELECT code FROM postcode WHERE code = ?";
-            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
-                checkStmt.setString(1, postcode);
-                ResultSet rs = checkStmt.executeQuery();
-                if (rs.next()) {
-                    return true; // Already exists
-                }
-            }
-
-            // Create new postcode with appropriate area description
-            String area = generateAreaDescription(postcode);
-            String insertSql = "INSERT INTO postcode (code, area) VALUES (?, ?) ON CONFLICT (code) DO NOTHING";
-            try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
-                insertStmt.setString(1, postcode);
-                insertStmt.setString(2, area);
-                insertStmt.executeUpdate();
-                return true;
-            }
-
-        } catch (Exception e) {
-            System.err.println("Error ensuring postcode exists: " + e.getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Generate area description based on postcode according to fare rules
-     */
-    private String generateAreaDescription(String postcode) {
-        int code = Integer.parseInt(postcode);
-
-        // Airport
-        if (code == 3045) {
-            return "Melbourne Airport";
-        }
-
-        // Interstate (non-3xxx)
-        if (code < 3000 || code > 3999) {
-            return getStateFromPostcode(postcode) + " (Interstate)";
-        }
-
-        // Regional Victoria (3xxx but not Metro Melbourne 3000-3299)
-        if (code >= 3300 && code <= 3999) {
-            return "Regional Victoria";
-        }
-
-        // Metro Melbourne (3000-3299)
-        return "Metro Melbourne";
-    }
-
-    /**
-     * Get state name from postcode first digit
-     */
-    private String getStateFromPostcode(String postcode) {
-        char firstDigit = postcode.charAt(0);
-        switch (firstDigit) {
-            case '1': case '2': return "NSW";
-            case '3': return "VIC";
-            case '4': return "QLD";
-            case '5': return "SA";
-            case '6': case '9': return "WA";
-            case '7': return "TAS";
-            case '8': return "SA/NT";
-            case '0': return "ACT/NT";
-            default: return "Unknown";
-        }
-    }
 }

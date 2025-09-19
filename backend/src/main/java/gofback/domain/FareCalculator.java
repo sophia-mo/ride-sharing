@@ -1,6 +1,8 @@
 package gofback.domain;
 
+import gofback.jdbc.Connector;
 import java.math.BigDecimal;
+import java.sql.*;
 
 /**
  * Domain Service for calculating ride fares based on zone-based pricing model.
@@ -32,6 +34,10 @@ public class FareCalculator {
     public BigDecimal calculateFare(String pickupPostcode, String destinationPostcode) {
         validatePostcode(pickupPostcode);
         validatePostcode(destinationPostcode);
+
+        // Ensure postcodes exist in database
+        ensurePostcodeExists(pickupPostcode);
+        ensurePostcodeExists(destinationPostcode);
 
         // Rule 1: Airport fare (highest priority)
         // If either pickup or destination is Melbourne Airport (3045)
@@ -190,5 +196,78 @@ public class FareCalculator {
 
     public BigDecimal getMetroFare() {
         return METRO_FARE;
+    }
+
+    /**
+     * Ensure postcode exists in database, create if it doesn't exist
+     */
+    private void ensurePostcodeExists(String postcode) {
+        try (Connection conn = Connector.getConnection()) {
+            // Check if postcode already exists
+            String checkSql = "SELECT code FROM postcode WHERE code = ?";
+            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
+                checkStmt.setString(1, postcode);
+                ResultSet rs = checkStmt.executeQuery();
+                if (rs.next()) {
+                    return; // Already exists
+                }
+            }
+
+            // Create new postcode with appropriate area description
+            String area = generateAreaDescription(postcode);
+            String insertSql = "INSERT INTO postcode (code, area) VALUES (?, ?) ON CONFLICT (code) DO NOTHING";
+            try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
+                insertStmt.setString(1, postcode);
+                insertStmt.setString(2, area);
+                insertStmt.executeUpdate();
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error ensuring postcode exists: " + e.getMessage());
+            // Continue with fare calculation even if postcode creation fails
+        }
+    }
+
+    /**
+     * Generate area description based on postcode according to fare rules
+     */
+    private String generateAreaDescription(String postcode) {
+        int code = Integer.parseInt(postcode);
+
+        // Airport
+        if (code == 3045) {
+            return "Melbourne Airport";
+        }
+
+        // Interstate (non-3xxx)
+        if (code < 3000 || code > 3999) {
+            return getStateFromPostcode(postcode) + " (Interstate)";
+        }
+
+        // Regional Victoria (3xxx but not Metro Melbourne 3000-3299)
+        if (code >= 3300 && code <= 3999) {
+            return "Regional Victoria";
+        }
+
+        // Metro Melbourne (3000-3299)
+        return "Metro Melbourne";
+    }
+
+    /**
+     * Get state name from postcode first digit
+     */
+    private String getStateFromPostcode(String postcode) {
+        char firstDigit = postcode.charAt(0);
+        switch (firstDigit) {
+            case '1': case '2': return "NSW";
+            case '3': return "VIC";
+            case '4': return "QLD";
+            case '5': return "SA";
+            case '6': case '9': return "WA";
+            case '7': return "TAS";
+            case '8': return "SA/NT";
+            case '0': return "ACT/NT";
+            default: return "Unknown";
+        }
     }
 }
