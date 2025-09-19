@@ -6,8 +6,6 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.SQLException;
 import java.nio.charset.StandardCharsets;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 
 public class SampleDataInitialiser {
 
@@ -21,21 +19,20 @@ public class SampleDataInitialiser {
 			originalAutoCommit = connection.getAutoCommit();
 			connection.setAutoCommit(false);
 
-			if (hasExistingData(connection, schemaName)) {
-				System.out.println("Sample data already exists in schema '" + schemaName + "'. Skipping initialization.");
-				connection.commit();
-				return;
+			// Set search path to the target schema first
+			try (Statement setupStmt = connection.createStatement()) {
+				setupStmt.execute("SET search_path TO " + quoteIdentifier(schemaName) + ", public");
 			}
 
-			// Set search path to the target schema
-			try (Statement setupStmt = connection.createStatement()) {
-				setupStmt.execute("SET search_path TO " + quoteIdentifier(schemaName));
+			InputStream is = SampleDataInitialiser.class.getClassLoader().getResourceAsStream("sample_data.sql");
+			if (is == null) {
+				throw new RuntimeException("sample_data.sql file not found in resources");
 			}
 
 			try (Statement statement = connection.createStatement();
-				 InputStream is = SampleDataInitialiser.class.getClassLoader().getResourceAsStream("sample_data.sql");
 				 BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
+				System.out.println("Reading sample_data.sql...");
 				String line;
 				StringBuilder sqlScript = new StringBuilder();
 
@@ -43,11 +40,15 @@ public class SampleDataInitialiser {
 					sqlScript.append(line).append("\n");
 				}
 
+				System.out.println("SQL script length: " + sqlScript.length());
+
 				// Split the script by semicolon to handle multiple statements
 				String[] statements = sqlScript.toString().split(";");
+				System.out.println("Number of SQL statements: " + statements.length);
 
 				for (String sql : statements) {
-					if (sql.trim().length() > 0) {
+					if (!sql.trim().isEmpty()) {
+						System.out.println("Executing SQL: " + sql.trim().substring(0, Math.min(50, sql.trim().length())) + "...");
 						statement.execute(sql);
 					}
 				}
@@ -71,20 +72,6 @@ public class SampleDataInitialiser {
 		}
 	}
 
-	private static boolean hasExistingData(Connection connection, String schemaName) {
-		String sql = "SELECT COUNT(*) FROM " + quoteIdentifier(schemaName) + ".app_user";
-		try (PreparedStatement ps = connection.prepareStatement(sql)) {
-			try (ResultSet rs = ps.executeQuery()) {
-				if (rs.next()) {
-					return rs.getInt(1) > 0;
-				}
-			}
-		} catch (SQLException e) {
-			System.err.println("Error checking existing data: " + e.getMessage());
-			return false; // If check fails, assume no data exists
-		}
-		return false;
-	}
 
 	private static String quoteIdentifier(String identifier) {
 		// Escape any embedded quotes and wrap with quotes

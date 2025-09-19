@@ -19,15 +19,6 @@ INSERT INTO rider (id) VALUES
 ('rider_002')
 ON CONFLICT (id) DO NOTHING;
 
--- Insert sample postcodes
-INSERT INTO postcode (code, area) VALUES
-('3000', 'Melbourne CBD'),
-('3141', 'South Yarra'),
-('3182', 'St Kilda'),
-('3006', 'Southbank'),
-('3121', 'Richmond')
-ON CONFLICT (code) DO NOTHING;
-
 -- Insert wallets
 INSERT INTO wallet (id, balance, currency, user_id) VALUES
 ('wallet_driver_001', 100.00, 'AUD', 'driver_001'),

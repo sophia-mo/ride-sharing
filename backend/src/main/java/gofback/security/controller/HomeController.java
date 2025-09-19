@@ -13,7 +13,7 @@ import java.io.IOException;
 /**
  * Servlet implementation class HomeController
  */
-@WebServlet("/")
+@WebServlet("/home")
 public class HomeController extends HttpServlet {
 
     /**
