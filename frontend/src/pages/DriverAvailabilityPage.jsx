@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react';
 import { BiTrash, BiPlus } from 'react-icons/bi';
 import AvailabilityGridCanvas from '../components/ui/AvailabilityGridCanvas';
+// TODO: add feedback from actions
 
 const DriverAvailabilityPage = () => {
   const [availabilities, setAvailabilities] = useState([

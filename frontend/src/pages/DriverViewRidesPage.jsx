@@ -89,6 +89,11 @@ const DriverViewRidesPage = () => {
   ]); // TODO: add ride fetch logic
 
   const isRideAvailable = (ride) => {
+    // If no availability set, treat as always available
+    if (availabilities.length === 0) {
+      return true;
+    }
+
     const requestedTime = new Date(ride.requestedTime);
     const requestedHour = requestedTime.getHours();
     const requestedMinutes = requestedTime.getMinutes();
@@ -183,7 +188,12 @@ const DriverViewRidesPage = () => {
           </Text>
         ) : (
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
-            {rides.map((ride) => {
+            {rides
+              .filter((ride) => {
+                // Only show rides that are available or have enroute status
+                return ride.status === 'enroute' || isRideAvailable(ride);
+              })
+              .map((ride) => {
               const available = isRideAvailable(ride);
               return (
                 <Card.Root key={ride.id}>
@@ -218,10 +228,9 @@ const DriverViewRidesPage = () => {
                         <Button
                           colorScheme="blue"
                           size="sm"
-                          disabled={!available}
                           onClick={() => handleAcceptRide(ride.id)}
                         >
-                          {available ? "Accept Ride" : "Unavailable"}
+                          Accept Ride
                         </Button>
                       )}
 
