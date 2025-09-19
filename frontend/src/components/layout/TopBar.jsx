@@ -14,7 +14,7 @@ import useAppStore from '../../store/useAppStore';
 import LoginModal from '../ui/LoginModal';
 
 const TopBar = () => {
-  const { toggleSidebar, user, isAuthenticated, userRole, logout } = useAppStore();
+  const { toggleSidebar, isAuthenticated, userRole, logout } = useAppStore();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   const handleLogin = () => {
