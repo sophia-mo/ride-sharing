@@ -276,7 +276,14 @@ const DriverAvailability = () => {
 
         {/*--------Error messages--------*/}
         {message.text && (
-          <Box p={4} borderRadius="md" border="1px">
+          <Box
+            p={4}
+            borderRadius="md"
+            border="1px"
+            backgroundColor={message.type === "success" ? "green.50" : "red.50"}
+            borderColor={message.type === "success" ? "green.200" : "red.200"}
+            color={message.type === "success" ? "green.800" : "red.800"}
+          >
             {message.text}
           </Box>
         )}
