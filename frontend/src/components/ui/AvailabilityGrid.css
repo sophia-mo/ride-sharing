@@ -1,0 +1,109 @@
+/* Availability Grid CSS Classes for Performance */
+
+.availability-grid-container {
+  overflow-x: auto;
+  border: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  border-radius: 6px;
+  user-select: none;
+  background-color: var(--chakra-colors-bg-default, transparent);
+}
+
+.availability-grid-header {
+  display: grid;
+  grid-template-columns: 80px repeat(7, 1fr);
+  background-color: var(--chakra-colors-bg-subtle, #f7fafc);
+}
+
+.availability-grid-header-cell {
+  padding: 8px;
+  text-align: center;
+  border-right: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  border-bottom: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--chakra-colors-fg-default, #1a202c);
+}
+
+.availability-grid-header-time {
+  padding: 8px;
+  border-right: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--chakra-colors-fg-default, #1a202c);
+}
+
+.availability-grid-row {
+  display: grid;
+  grid-template-columns: 80px repeat(7, 1fr);
+  border-bottom: 1px solid var(--chakra-colors-border-subtle, #edf2f7);
+}
+
+.availability-grid-time-label {
+  padding: 0 8px;
+  border-right: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  background-color: var(--chakra-colors-bg-subtle, #f7fafc);
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  height: 20px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--chakra-colors-fg-muted, #718096);
+}
+
+.availability-grid-cell {
+  height: 20px;
+  min-height: 20px;
+  border-right: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  border-bottom: 1px solid var(--chakra-colors-border-default, #e2e8f0);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  background-color: transparent;
+  transition: background-color 0.05s ease; /* Faster transition for better responsiveness */
+}
+
+/* Cell States */
+.availability-grid-cell--default {
+  background-color: transparent;
+}
+
+.availability-grid-cell--selected {
+  background-color: var(--chakra-colors-green-200, #9ae6b4);
+}
+
+.availability-grid-cell--preview-add {
+  background-color: var(--chakra-colors-green-100, #c6f6d5);
+}
+
+.availability-grid-cell--preview-remove {
+  background-color: var(--chakra-colors-red-100, #fed7d7);
+}
+
+/* Hover effects - only when not dragging */
+.availability-grid-cell:not(.dragging):hover {
+  background-color: var(--chakra-colors-bg-subtle, #f7fafc) !important;
+}
+
+.availability-grid-cell--selected:not(.dragging):hover {
+  background-color: var(--chakra-colors-green-300, #68d391) !important;
+}
+
+/* Performance optimizations */
+.availability-grid-cell {
+  /* Use transform instead of layout changes for better performance */
+  will-change: background-color;
+}
+
+/* Disable text selection on the entire grid for better drag UX */
+.availability-grid-container * {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
