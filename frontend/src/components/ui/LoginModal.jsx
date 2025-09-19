@@ -11,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogBody,
-  DialogFooter,
   DialogCloseTrigger,
   Text,
   Tabs,
@@ -59,7 +58,7 @@ const LoginModal = ({ isOpen, onClose }) => {
     }
 
     setError('Email already exists. Please use a different email.');
-  };
+  }; // TODO: replace the register logic
 
   const handleClose = () => {
     setUsername('');
@@ -178,7 +177,7 @@ const LoginModal = ({ isOpen, onClose }) => {
                     </HStack>
                   </RadioCard.Root>
                 </Box>
-                <Button mt="5pt" onClick={handleRegister} width="100%">
+                <Button mt="10pt" onClick={handleRegister} width="100%">
                   Sign Up
                 </Button>
               </VStack>
