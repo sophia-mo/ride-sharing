@@ -8,6 +8,7 @@ import DriverHomePage from './pages/DriverHomePage';
 import RiderHomePage from './pages/RiderHomePage';
 import RiderRequestRidePage from './pages/RiderRequestRidePage';
 import DriverAvailabilityPage from './pages/DriverAvailabilityPage';
+import DriverAvailability from './components/DriverAvailability';
 import DriverViewRidesPage from './pages/DriverViewRidesPage';
 import RideAcceptedPage from './pages/RideAcceptedPage';
 import useAppStore from './store/useAppStore';
@@ -87,6 +88,16 @@ function App() {
               element={
                 isAuthenticated && userRole === 'driver' ? (
                   <RideAcceptedPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/driver/debug-availability"
+              element={
+                isAuthenticated && userRole === 'driver' ? (
+                  <DriverAvailability />
                 ) : (
                   <Navigate to="/" replace />
                 )
