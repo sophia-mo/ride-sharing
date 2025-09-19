@@ -93,16 +93,16 @@ function App() {
                 )
               }
             />
-            <Route
-              path="/driver/debug-availability"
-              element={
-                isAuthenticated && userRole === 'driver' ? (
-                  <DriverAvailability />
-                ) : (
-                  <Navigate to="/" replace />
-                )
-              }
-            />
+            {/*<Route*/}
+            {/*  path="/driver/debug-availability"*/}
+            {/*  element={*/}
+            {/*    isAuthenticated && userRole === 'driver' ? (*/}
+            {/*      <DriverAvailability />*/}
+            {/*    ) : (*/}
+            {/*      <Navigate to="/" replace />*/}
+            {/*    )*/}
+            {/*  }*/}
+            {/*/>*/}
           </Routes>
         </Layout>
       </Router>

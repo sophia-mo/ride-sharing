@@ -76,55 +76,6 @@ const DriverAvailabilityPage = () => {
           Driver Availability
         </Text>
 
-        {/* Current Availability List */}
-        <Box>
-          <Text fontSize="lg" fontWeight="semibold" mb={4}>
-            Current Availability
-          </Text>
-          <VStack spacing={3} align="stretch">
-            {availabilities.length === 0 ? (
-              <Card.Root>
-                <Card.Body>
-                  <Text color="gray.500" textAlign="center">
-                    No availability set. Add your available times below.
-                  </Text>
-                </Card.Body>
-              </Card.Root>
-            ) : (
-              availabilities.map((availability) => (
-                <Card.Root key={availability.id}>
-                  <Card.Body>
-                    <HStack justify="space-between">
-                      <VStack align="start" spacing={2}>
-                        <Text fontWeight="medium">
-                          {availability.startTime} - {availability.endTime}
-                        </Text>
-                        <HStack spacing={2} flexWrap="wrap">
-                          {availability.days.map((day) => (
-                            <Badge key={day} colorScheme="blue" size="sm">
-                              {day}
-                            </Badge>
-                          ))}
-                        </HStack>
-                      </VStack>
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        colorScheme="red"
-                        onClick={() => handleDeleteAvailability(availability.id)}
-                      >
-                        <BiTrash />
-                      </IconButton>
-                    </HStack>
-                  </Card.Body>
-                </Card.Root>
-              ))
-            )}
-          </VStack>
-        </Box>
-
-        <Separator />
-
         {/* Add New Availability */}
         <Box>
           <Text fontSize="lg" fontWeight="semibold" mb={4}>
@@ -192,6 +143,54 @@ const DriverAvailabilityPage = () => {
         </Box>
 
         <Separator />
+
+        {/* Current Availability List */}
+        <Box>
+          <Text fontSize="lg" fontWeight="semibold" mb={4}>
+            Current Availability
+          </Text>
+          <VStack spacing={3} align="stretch">
+            {availabilities.length === 0 ? (
+              <Card.Root>
+                <Card.Body>
+                  <Text color="gray.500" textAlign="center">
+                    No availability set. Add your available times below.
+                  </Text>
+                </Card.Body>
+              </Card.Root>
+            ) : (
+              availabilities.map((availability) => (
+                <Card.Root key={availability.id}>
+                  <Card.Body>
+                    <HStack justify="space-between">
+                      <VStack align="start" spacing={2}>
+                        <Text fontWeight="medium">
+                          {availability.startTime} - {availability.endTime}
+                        </Text>
+                        <HStack spacing={2} flexWrap="wrap">
+                          {availability.days.map((day) => (
+                            <Badge key={day} colorScheme="blue" size="sm">
+                              {day}
+                            </Badge>
+                          ))}
+                        </HStack>
+                      </VStack>
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        colorScheme="red"
+                        onClick={() => handleDeleteAvailability(availability.id)}
+                      >
+                        <BiTrash />
+                      </IconButton>
+                    </HStack>
+                  </Card.Body>
+                </Card.Root>
+              ))
+            )}
+          </VStack>
+        </Box>
+
 
         {/* When2Meet Style Grid - Canvas Version */}
         {/*<Box>*/}
