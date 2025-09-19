@@ -37,7 +37,17 @@ const DriverAvailability = () => {
     { key: "SUNDAY", label: "Sunday" },
   ];
 
-    const API_BASE = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080/api/driver-availability";
+    // Environment-based API URL configuration
+    const getApiBaseUrl = () => {
+        const environment = process.env.REACT_APP_ENVIRONMENT || process.env.NODE_ENV;
+        if (environment === 'development') {
+            return "http://localhost:8080/api";
+        }
+        return "https://gof-api.onrender.com/api";
+    };
+
+    const API_BASE_URL = getApiBaseUrl();
+    const API_BASE = `${API_BASE_URL}/driver-availability`;
 
   const showMessage = (type, text) => {
     setMessage({ type, text });
@@ -266,7 +276,14 @@ const DriverAvailability = () => {
 
         {/*--------Error messages--------*/}
         {message.text && (
-          <Box p={4} borderRadius="md" border="1px">
+          <Box
+            p={4}
+            borderRadius="md"
+            border="1px"
+            backgroundColor={message.type === "success" ? "green.50" : "red.50"}
+            borderColor={message.type === "success" ? "green.200" : "red.200"}
+            color={message.type === "success" ? "green.800" : "red.800"}
+          >
             {message.text}
           </Box>
         )}
