@@ -32,7 +32,7 @@ const LoginModal = ({ isOpen, onClose }) => {
 
   const handleLogin = () => {
 
-    // TODO: replace the login() logic
+    // TODO: replace the login() logic in src/store/useAppStore.js
     const result = login(username);
 
     if (result.success) {

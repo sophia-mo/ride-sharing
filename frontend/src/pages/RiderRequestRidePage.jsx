@@ -32,7 +32,7 @@ const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
         onClick={onClose}
       >
         <Box
-          backgroundColor="white"
+          bg="bg.panel"
           borderRadius="md"
           padding="6"
           maxWidth="500px"
@@ -81,6 +81,7 @@ const RiderRequestRidePage = () => {
   const [scheduledTime, setScheduledTime] = useState('');
 
   // Mock rider ID - in real app, this would come from authentication
+  // TODO: replace with zustand user variable once login logic is done.
   const riderId = "rider_001";
 
   // Fetch ride history from API
