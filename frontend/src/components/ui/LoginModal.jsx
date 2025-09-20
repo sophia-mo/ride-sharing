@@ -171,10 +171,8 @@ const LoginModal = ({ isOpen, onClose }) => {
                     disabled={isLoading}
                   />
                 </Box>
-                <Text fontSize="sm" color="gray.500">
-                  Test users: rider@test.com, driver@test.com (password: rider123, driver123)
-                </Text>
                 <Button
+                  mt={4}
                   onClick={handleLogin}
                   width="100%"
                   disabled={isLoading}

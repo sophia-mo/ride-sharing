@@ -16,11 +16,11 @@ import java.util.Collection;
  * Loads user details from the database for authentication.
  */
 @Service
-public class CustomUserDetailsService implements UserDetailsService {
+public class UserDetailServiceImpl implements UserDetailsService {
 
     private final UserDAO userDAO;
 
-    public CustomUserDetailsService() {
+    public UserDetailServiceImpl() {
         this.userDAO = new UserDAO();
     }
 

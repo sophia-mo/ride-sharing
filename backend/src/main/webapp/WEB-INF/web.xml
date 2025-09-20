@@ -23,7 +23,7 @@
     <!--
     <context-param>
         <param-name>contextConfigLocation</param-name>
-        <param-value>gofback.security.SecurityConfig</param-value>
+        <param-value>gofback.security.SpringSecurityConfig</param-value>
     </context-param>
 
     <listener>

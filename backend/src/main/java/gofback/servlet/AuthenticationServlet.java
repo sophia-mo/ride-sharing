@@ -2,14 +2,13 @@ package gofback.servlet;
 
 import gofback.datasource.UserDAO;
 import gofback.domain.User;
-import gofback.security.CustomUserDetailsService;
+import gofback.security.UserDetailServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,14 +29,14 @@ public class AuthenticationServlet extends HttpServlet {
 
     private UserDAO userDAO;
     private PasswordEncoder passwordEncoder;
-    private CustomUserDetailsService userDetailsService;
+    private UserDetailServiceImpl userDetailsService;
 
     @Override
     public void init() throws ServletException {
         super.init();
         this.userDAO = new UserDAO();
         this.passwordEncoder = new BCryptPasswordEncoder();
-        this.userDetailsService = new CustomUserDetailsService();
+        this.userDetailsService = new UserDetailServiceImpl();
     }
 
     /**

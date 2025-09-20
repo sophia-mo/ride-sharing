@@ -1,7 +1,7 @@
 package gofback.security;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -21,14 +21,17 @@ import java.util.Arrays;
 
 /**
  * Spring Security configuration for the Gang of Four application.
- * Uses Spring Security 6 API compatible with jakarta.servlet.
  */
-//@Configuration
-//@EnableWebSecurity
-public class SecurityConfig {
+@Configuration
+@EnableWebSecurity
+@ComponentScan(basePackages = "gofback.security")
+public class SpringSecurityConfig {
 
-    @Autowired
-    private CustomUserDetailsService userDetailsService;
+    private final UserDetailServiceImpl userDetailsService;
+
+    public SpringSecurityConfig(UserDetailServiceImpl userDetailsService) {
+        this.userDetailsService = userDetailsService;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
