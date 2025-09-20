@@ -51,16 +51,13 @@ public class SecurityConfig {
                 // Allow public access to static resources
                 .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
 
-                // Admin endpoints
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-
                 // Driver endpoints
-                .requestMatchers("/api/drivers/**").hasAnyRole("DRIVER", "ADMIN")
-                .requestMatchers("/api/driver-availability/**").hasAnyRole("DRIVER", "ADMIN")
+                .requestMatchers("/api/drivers/**").hasRole("DRIVER")
+                .requestMatchers("/api/driver-availability/**").hasRole("DRIVER")
 
                 // Rider endpoints
-                .requestMatchers("/api/riders/**").hasAnyRole("RIDER", "ADMIN")
-                .requestMatchers("/api/rides/**").hasAnyRole("RIDER", "DRIVER", "ADMIN")
+                .requestMatchers("/api/riders/**").hasRole("RIDER")
+                .requestMatchers("/api/rides/**").hasAnyRole("RIDER", "DRIVER")
 
                 // All other requests require authentication
                 .anyRequest().authenticated()

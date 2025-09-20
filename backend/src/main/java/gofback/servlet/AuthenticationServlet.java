@@ -198,8 +198,8 @@ public class AuthenticationServlet extends HttpServlet {
         }
 
         // Validate role
-        if (!role.equals("RIDER") && !role.equals("DRIVER") && !role.equals("ADMIN")) {
-            sendErrorResponse(response, 400, "Invalid role. Must be RIDER, DRIVER, or ADMIN");
+        if (!role.equals("RIDER") && !role.equals("DRIVER")) {
+            sendErrorResponse(response, 400, "Invalid role. Must be RIDER or DRIVER");
             return;
         }
 

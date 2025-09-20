@@ -52,8 +52,6 @@ const LoginModal = ({ isOpen, onClose }) => {
           navigate('/driver');
         } else if (result.user.role.toLowerCase() === 'rider') {
           navigate('/rider');
-        } else {
-          navigate('/dashboard'); // Default for admin or other roles
         }
       } else {
         setError(result.error || 'Login failed. Please check your credentials.');
@@ -174,7 +172,7 @@ const LoginModal = ({ isOpen, onClose }) => {
                   />
                 </Box>
                 <Text fontSize="sm" color="gray.500">
-                  Test users: admin@test.com, rider@test.com, driver@test.com (password: admin123, rider123, driver123)
+                  Test users: rider@test.com, driver@test.com (password: rider123, driver123)
                 </Text>
                 <Button
                   onClick={handleLogin}
