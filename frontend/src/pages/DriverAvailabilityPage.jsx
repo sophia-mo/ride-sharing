@@ -58,7 +58,7 @@ const DriverAvailabilityPage = () => {
       const dayPromises = newAvailability.days.map(async (day) => {
         const dayOfWeek = day.toUpperCase();
         const formData = new URLSearchParams({
-          driverId: user?.id ? `driver_${user.id.toString().padStart(3, '0')}` : 'driver_001',
+          driverId: user?.id || 'driver_001',
           dayOfWeek,
           startTime: newAvailability.startTime,
           endTime: newAvailability.endTime,
@@ -118,7 +118,7 @@ const DriverAvailabilityPage = () => {
   };
 
   const loadAvailabilities = useCallback(async () => {
-    const driverId = user?.id ? `driver_${user.id.toString().padStart(3, '0')}` : 'driver_001';
+    const driverId = user?.id || 'driver_001';
 
     try {
       const response = await fetch(
