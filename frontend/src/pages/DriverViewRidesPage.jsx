@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useAppStore from '../store/useAppStore';
 import {
   Box,
   VStack,
@@ -23,14 +24,15 @@ import { BiX } from "react-icons/bi";
 
 const DriverViewRidesPage = () => {
   const navigate = useNavigate();
+  const { user } = useAppStore();
   const [isAccepting, setIsAccepting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorDialog, setErrorDialog] = useState({ open: false, message: '' });
 
   const [rides, setRides] = useState([]);
 
-  // Mock driver ID - in real app, this would come from authentication
-  const driverId = "driver_001";
+  // Get driver ID from authenticated user
+  const driverId = user?.id || "driver_001";
 
   // Fetch available rides from API
   const fetchAvailableRides = async () => {
