@@ -61,10 +61,17 @@ public class RiderDAO {
                 riderStmt.executeUpdate();
             }
 
-            // Create wallet for the new rider
-            WalletDAO walletDAO = new WalletDAO();
-            if (!walletDAO.createWalletForUser(userId)) {
-                throw new SQLException("Failed to create wallet for rider");
+            // Create wallet for the new rider (using same connection/transaction)
+            String walletSql = """
+                INSERT INTO wallet (id, balance, currency, user_id)
+                VALUES (?, ?, ?, ?)
+            """;
+            try (PreparedStatement walletStmt = conn.prepareStatement(walletSql)) {
+                walletStmt.setString(1, java.util.UUID.randomUUID().toString());
+                walletStmt.setBigDecimal(2, new java.math.BigDecimal("100.00"));
+                walletStmt.setString(3, "AUD");
+                walletStmt.setString(4, userId);
+                walletStmt.executeUpdate();
             }
 
             conn.commit(); // Commit transaction
