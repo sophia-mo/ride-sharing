@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -23,121 +23,67 @@ import { BiX } from "react-icons/bi";
 const DriverViewRidesPage = () => {
   const navigate = useNavigate();
   const [isAccepting, setIsAccepting] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [errorDialog, setErrorDialog] = useState({ open: false, message: '' });
 
-  const [availabilities] = useState([
-    {
-      id: 1,
-      startTime: '09:00',
-      endTime: '17:00',
-      days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
-    },
-    {
-      id: 2,
-      startTime: '10:00',
-      endTime: '14:00',
-      days: ['Saturday']
-    }
-  ]);// TODO: add availability fetch logic
+  const [rides, setRides] = useState([]);
 
-  const [rides] = useState([
-    {
-      id: 1,
-      pickupLocation: '3000, Melbourne CBD',
-      destination: '3141, South Yarra',
-      fareEstimate: 15.50,
-      requestedTime: '2025-01-15T10:30:00',
-      requestedDay: 'Tuesday',
-      status: 'requested'
-    },
-    {
-      id: 2,
-      pickupLocation: '3006, Southbank',
-      destination: '3124, Camberwell',
-      fareEstimate: 22.75,
-      requestedTime: '2025-01-15T14:15:00',
-      requestedDay: 'Tuesday',
-      status: 'enroute'
-    },
-    {
-      id: 3,
-      pickupLocation: '3121, Richmond',
-      destination: '3182, St Kilda',
-      fareEstimate: 18.25,
-      requestedTime: '2025-01-16T08:45:00',
-      requestedDay: 'Wednesday',
-      status: 'requested'
-    },
-    {
-      id: 4,
-      pickupLocation: '3122, Hawthorn',
-      destination: '3181, Prahran',
-      fareEstimate: 12.00,
-      requestedTime: '2025-01-18T12:00:00',
-      requestedDay: 'Saturday',
-      status: 'requested'
-    },
-    {
-      id: 5,
-      pickupLocation: '3056, Brunswick West',
-      destination: '3161, Caulfield',
-      fareEstimate: 28.90,
-      requestedTime: '2025-01-19T20:30:00',
-      requestedDay: 'Sunday',
-      status: 'enroute'
-    }
-  ]); // TODO: add ride fetch logic
+  // Mock driver ID - in real app, this would come from authentication
+  const driverId = "driver_001";
 
-  const isRideAvailable = (ride) => {
-    // If no availability set, treat as always available
-    if (availabilities.length === 0) {
-      return true;
-    }
+  // Fetch available rides from API
+  const fetchAvailableRides = async () => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/rides?action=available&driverId=${driverId}`);
+      const data = await response.json();
 
-    const requestedTime = new Date(ride.requestedTime);
-    const requestedHour = requestedTime.getHours();
-    const requestedMinutes = requestedTime.getMinutes();
-    const requestedTimeInMinutes = requestedHour * 60 + requestedMinutes;
-
-    return availabilities.some(availability => {
-      if (!availability.days.includes(ride.requestedDay)) {
-        return false;
+      if (data.success) {
+        setRides(data.data || []);
+      } else {
+        setErrorDialog({
+          open: true,
+          message: data.error || 'Failed to load rides'
+        });
       }
-
-      const [startHour, startMinutes] = availability.startTime.split(':').map(Number);
-      const [endHour, endMinutes] = availability.endTime.split(':').map(Number);
-
-      const startTimeInMinutes = startHour * 60 + startMinutes;
-      const endTimeInMinutes = endHour * 60 + endMinutes;
-
-      return requestedTimeInMinutes >= startTimeInMinutes && requestedTimeInMinutes <= endTimeInMinutes;
-    });
+    } catch (error) {
+      setErrorDialog({
+        open: true,
+        message: 'Network error: Unable to fetch rides'
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const formatTime = (timeString) => {
-    const time = new Date(timeString);
-    return time.toLocaleTimeString('en-AU', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  useEffect(() => {
+    fetchAvailableRides();
+  }, []);
 
   const handleAcceptRide = async (rideId) => {
     setIsAccepting(true);
 
-    try { // TODO: add Accept ride logic
-      // Dummy server fetch - 3 second wait
-      await new Promise(resolve => setTimeout(resolve, 3000));
+    try {
+      const response = await fetch('http://localhost:8080/api/rides?action=accept', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          rideId: rideId,
+          driverId: driverId
+        })
+      });
 
-      // Simulate random success/failure for testing
-      const result = Math.random() > 0.5 ? { success: true } : { success: false, error: 'Server error: Unable to accept ride at this time' };
+      const data = await response.json();
 
-      if (result.success) {
+      if (data.success) {
+        // Refresh the rides list after accepting
+        await fetchAvailableRides();
         navigate('/driver/ride-accepted');
       } else {
         setErrorDialog({
           open: true,
-          message: result.error || 'Failed to accept ride. Please try again.'
+          message: data.error || 'Failed to accept ride. Please try again.'
         });
       }
     } catch (error) {
@@ -182,35 +128,34 @@ const DriverViewRidesPage = () => {
           Available Rides
         </Text>
 
-        {rides.length === 0 ? (
+        {isLoading ? (
+          <Box textAlign="center" py={8}>
+            <Spinner size="lg" />
+            <Text color="gray.500" mt={4}>
+              Loading rides...
+            </Text>
+          </Box>
+        ) : rides.length === 0 ? (
           <Text color="gray.500" textAlign="center" py={8}>
             No rides available at the moment.
           </Text>
         ) : (
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
-            {rides
-              .filter((ride) => {
-                // Only show rides that are available or have enroute status
-                return ride.status === 'enroute' || isRideAvailable(ride);
-              })
-              .map((ride) => {
-              const available = isRideAvailable(ride);
-              return (
+            {rides.map((ride) => (
                 <Card.Root key={ride.id}>
                   <Card.Body>
                     <VStack spacing={3} align="stretch">
                       <Text fontSize="md" fontWeight="semibold">
-                        {ride.pickupLocation} → {ride.destination}
+                        {ride.pickupPostcode} → {ride.destinationPostcode}
                       </Text>
 
                       <VStack spacing={2} align="stretch">
-
                         <HStack>
                           <Text fontSize="sm" fontWeight="medium" color="gray.600">
                             Time:
                           </Text>
                           <Text fontSize="sm">
-                            {formatTime(ride.requestedTime)} on {ride.requestedDay}
+                            {ride.formattedRequestTime}
                           </Text>
                         </HStack>
 
@@ -219,12 +164,30 @@ const DriverViewRidesPage = () => {
                             Fare:
                           </Text>
                           <Text fontSize="sm" fontWeight="bold" color="green.600">
-                            £{ride.fareEstimate.toFixed(2)}
+                            {ride.formattedFare}
+                          </Text>
+                        </HStack>
+
+                        <HStack>
+                          <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                            Duration:
+                          </Text>
+                          <Text fontSize="sm">
+                            ~{ride.estimatedDuration} minutes
+                          </Text>
+                        </HStack>
+
+                        <HStack>
+                          <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                            Status:
+                          </Text>
+                          <Text fontSize="sm" textTransform="capitalize">
+                            {ride.status}
                           </Text>
                         </HStack>
                       </VStack>
 
-                      {ride.status === 'requested' && (
+                      {ride.status === 'REQUESTED' && (
                         <Button
                           colorScheme="blue"
                           size="sm"
@@ -234,19 +197,19 @@ const DriverViewRidesPage = () => {
                         </Button>
                       )}
 
-                      {ride.status === 'enroute' && (
+                      {ride.status === 'ACCEPTED' && (
                         <Button
-                          colorPalette="blue"
+                          colorPalette="green"
                           size="sm"
+                          disabled
                         >
-                          Enroute
+                          Accepted
                         </Button>
                       )}
                     </VStack>
                   </Card.Body>
                 </Card.Root>
-              );
-            })}
+              ))}
           </SimpleGrid>
         )}
       </VStack>

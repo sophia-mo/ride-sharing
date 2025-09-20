@@ -68,14 +68,24 @@ public class TimeSlot {
     }
 
     /**
-     * Validation: Check if time slot is valid for business hours
+     * Business logic: Merge this time slot with another overlapping time slot
+     */
+    public TimeSlot mergeWith(TimeSlot other) {
+        if (!this.overlapsWith(other)) {
+            throw new IllegalArgumentException("Cannot merge non-overlapping time slots");
+        }
+
+        LocalTime mergedStart = this.startTime.isBefore(other.startTime) ? this.startTime : other.startTime;
+        LocalTime mergedEnd = this.endTime.isAfter(other.endTime) ? this.endTime : other.endTime;
+
+        return new TimeSlot(mergedStart, mergedEnd);
+    }
+
+    /**
+     * Validation: Check if time slot is valid (no business hours restriction)
      */
     public boolean isValidBusinessHours() {
-        LocalTime businessStart = LocalTime.of(6, 0);  // 6:00 AM
-        LocalTime businessEnd = LocalTime.of(23, 0);   // 11:00 PM
-        
-        return !startTime.isBefore(businessStart) && 
-               !endTime.isAfter(businessEnd);
+        return true;  // Allow 24/7 availability
     }
 
     @Override

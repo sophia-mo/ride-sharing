@@ -137,7 +137,6 @@ const AvailabilityGridCanvas = ({ onAvailabilityChange }) => {
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
-    const devicePixelRatio = window.devicePixelRatio || 1;
 
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -184,7 +183,7 @@ const AvailabilityGridCanvas = ({ onAvailabilityChange }) => {
         // Check what time increment this is
         const timeIndex = i - 1;
         const timeSlot = timeSlots[timeIndex];
-        const [hours, minutes] = timeSlot.time24.split(':').map(Number);
+        const [, minutes] = timeSlot.time24.split(':').map(Number);
 
         if (minutes === 0) {
           // Hour boundaries - solid line
@@ -270,7 +269,7 @@ const AvailabilityGridCanvas = ({ onAvailabilityChange }) => {
         }
       });
     });
-  }, [selectedCells, previewCells, isDragging, isAdding, daysOfWeek, timeSlots, getCellId, colors]);
+  }, [selectedCells, previewCells, isDragging, isAdding, daysOfWeek, timeSlots, getCellId, colors, CELL_WIDTH]);
 
   // Mouse event handlers
   const handleMouseDown = useCallback((e) => {

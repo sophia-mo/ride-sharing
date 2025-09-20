@@ -18,6 +18,7 @@ const useAppStore = create(
       closeSidebar: () => set({ isSidebarOpen: false }),
       openSidebar: () => set({ isSidebarOpen: true }),
 
+      // TODO: replace the login logic here, update the local user variables
       login: (username) => {
         const user = DUMMY_USERS[username];
         if (user) {

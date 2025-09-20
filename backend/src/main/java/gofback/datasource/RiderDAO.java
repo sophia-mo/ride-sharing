@@ -1,0 +1,333 @@
+package gofback.datasource;
+
+import gofback.domain.Rider;
+import gofback.jdbc.Connector;
+
+import java.math.BigDecimal;
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Data Access Object for Rider entities.
+ * Implements Data Mapper pattern with explicit object-relational mapping.
+ *
+ * This DAO handles both app_user and rider table operations since
+ * Rider inherits from app_user in the database schema.
+ */
+public class RiderDAO {
+
+    /**
+     * Save a new rider to the database
+     * Creates entries in both app_user and rider tables
+     */
+    public boolean save(Rider rider) {
+        String userSql = """
+            INSERT INTO app_user (id, name, email, password, role)
+            VALUES (?, ?, ?, ?, 'RIDER')
+        """;
+
+        String riderSql = """
+            INSERT INTO rider (id)
+            VALUES (?)
+        """;
+
+        Connection conn = null;
+        try {
+            conn = Connector.getConnection();
+            conn.setAutoCommit(false); // Start transaction
+
+            // Insert into app_user table
+            try (PreparedStatement userStmt = conn.prepareStatement(userSql)) {
+                userStmt.setString(1, rider.getId());
+                userStmt.setString(2, rider.getName());
+                userStmt.setString(3, rider.getEmail());
+                userStmt.setString(4, "default_password"); // TODO: Handle password properly
+                userStmt.executeUpdate();
+            }
+
+            // Insert into rider table
+            try (PreparedStatement riderStmt = conn.prepareStatement(riderSql)) {
+                riderStmt.setString(1, rider.getId());
+                riderStmt.executeUpdate();
+            }
+
+            conn.commit(); // Commit transaction
+            return true;
+
+        } catch (SQLException e) {
+            try {
+                if (conn != null) conn.rollback(); // Rollback on error
+            } catch (SQLException rollbackEx) {
+                System.err.println("Rollback failed: " + rollbackEx.getMessage());
+            }
+            System.err.println("Error saving rider: " + e.getMessage());
+            return false;
+        } finally {
+            try {
+                if (conn != null) {
+                    conn.setAutoCommit(true); // Reset auto-commit
+                    conn.close();
+                }
+            } catch (SQLException e) {
+                System.err.println("Error closing connection: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Update an existing rider in the database
+     */
+    public boolean update(Rider rider) {
+        String sql = """
+            UPDATE app_user
+            SET name = ?, email = ?
+            WHERE id = ? AND role = 'RIDER'
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, rider.getName());
+            stmt.setString(2, rider.getEmail());
+            stmt.setString(3, rider.getId());
+
+            int result = stmt.executeUpdate();
+            return result > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Error updating rider: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Find rider by ID
+     */
+    public Rider findById(String riderId) {
+        String sql = """
+            SELECT u.id, u.name, u.email,
+                   COUNT(r.id) as total_rides,
+                   COALESCE(SUM(r.fare_estimate), 0) as total_spent
+            FROM app_user u
+            INNER JOIN rider rd ON u.id = rd.id
+            LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
+            WHERE u.id = ? AND u.role = 'RIDER'
+            GROUP BY u.id, u.name, u.email
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, riderId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return mapResultSetToRider(rs);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error finding rider by ID: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Find rider by email
+     */
+    public Rider findByEmail(String email) {
+        String sql = """
+            SELECT u.id, u.name, u.email,
+                   COUNT(r.id) as total_rides,
+                   COALESCE(SUM(r.fare_estimate), 0) as total_spent
+            FROM app_user u
+            INNER JOIN rider rd ON u.id = rd.id
+            LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
+            WHERE u.email = ? AND u.role = 'RIDER'
+            GROUP BY u.id, u.name, u.email
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, email);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return mapResultSetToRider(rs);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error finding rider by email: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Get all riders
+     */
+    public List<Rider> getAllRiders() {
+        String sql = """
+            SELECT u.id, u.name, u.email,
+                   COUNT(r.id) as total_rides,
+                   COALESCE(SUM(r.fare_estimate), 0) as total_spent
+            FROM app_user u
+            INNER JOIN rider rd ON u.id = rd.id
+            LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
+            WHERE u.role = 'RIDER'
+            GROUP BY u.id, u.name, u.email
+            ORDER BY u.name ASC
+        """;
+
+        List<Rider> riders = new ArrayList<>();
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                riders.add(mapResultSetToRider(rs));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error retrieving all riders: " + e.getMessage());
+        }
+
+        return riders;
+    }
+
+    /**
+     * Get riders by status (frequent, premium, etc.)
+     */
+    public List<Rider> getRidersByMinimumRides(int minimumRides) {
+        String sql = """
+            SELECT u.id, u.name, u.email,
+                   COUNT(r.id) as total_rides,
+                   COALESCE(SUM(r.fare_estimate), 0) as total_spent
+            FROM app_user u
+            INNER JOIN rider rd ON u.id = rd.id
+            LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
+            WHERE u.role = 'RIDER'
+            GROUP BY u.id, u.name, u.email
+            HAVING COUNT(r.id) >= ?
+            ORDER BY COUNT(r.id) DESC
+        """;
+
+        List<Rider> riders = new ArrayList<>();
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, minimumRides);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                riders.add(mapResultSetToRider(rs));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error retrieving riders by minimum rides: " + e.getMessage());
+        }
+
+        return riders;
+    }
+
+    /**
+     * Get top spending riders
+     */
+    public List<Rider> getTopSpendingRiders(int limit) {
+        String sql = """
+            SELECT u.id, u.name, u.email,
+                   COUNT(r.id) as total_rides,
+                   COALESCE(SUM(r.fare_estimate), 0) as total_spent
+            FROM app_user u
+            INNER JOIN rider rd ON u.id = rd.id
+            LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
+            WHERE u.role = 'RIDER'
+            GROUP BY u.id, u.name, u.email
+            ORDER BY total_spent DESC
+            LIMIT ?
+        """;
+
+        List<Rider> riders = new ArrayList<>();
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, limit);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                riders.add(mapResultSetToRider(rs));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error retrieving top spending riders: " + e.getMessage());
+        }
+
+        return riders;
+    }
+
+    /**
+     * Check if rider exists
+     */
+    public boolean exists(String riderId) {
+        String sql = """
+            SELECT 1 FROM rider WHERE id = ?
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, riderId);
+            ResultSet rs = stmt.executeQuery();
+            return rs.next();
+
+        } catch (SQLException e) {
+            System.err.println("Error checking rider existence: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Delete rider (for testing or admin purposes)
+     * This will cascade delete due to foreign key constraints
+     */
+    public boolean delete(String riderId) {
+        String sql = """
+            DELETE FROM app_user WHERE id = ? AND role = 'RIDER'
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, riderId);
+            int result = stmt.executeUpdate();
+            return result > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Error deleting rider: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Data Mapper: Map ResultSet to Rider object
+     */
+    private Rider mapResultSetToRider(ResultSet rs) throws SQLException {
+        String id = rs.getString("id");
+        String name = rs.getString("name");
+        String email = rs.getString("email");
+        int totalRides = rs.getInt("total_rides");
+        BigDecimal totalSpent = rs.getBigDecimal("total_spent");
+
+        // Use current time as registered_at since we don't track this yet
+        // In a full implementation, you'd add a registered_at column to app_user
+        LocalDateTime registeredAt = LocalDateTime.now().minusDays(totalRides * 7); // Estimate
+
+        return new Rider(id, name, email, registeredAt, totalRides, totalSpent, true);
+    }
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   VStack,
@@ -8,123 +8,231 @@ import {
   Card,
   SimpleGrid,
   Input,
-  DialogRoot,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-  DialogCloseTrigger,
+  Spinner,
+  Portal,
 } from '@chakra-ui/react';
+
+// Simple custom popup component
+const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
+  if (!isOpen) return null;
+
+  return (
+    <Portal>
+      <Box
+        position="fixed"
+        top="0"
+        left="0"
+        width="100vw"
+        height="100vh"
+        backgroundColor="rgba(0, 0, 0, 0.5)"
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
+        zIndex="9999"
+        onClick={onClose}
+      >
+        <Box
+          bg="bg.panel"
+          borderRadius="md"
+          padding="6"
+          maxWidth="500px"
+          minWidth="300px"
+          boxShadow="2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {title && (
+            <Box mb="4" pb="2" borderBottom="1px solid" borderColor="gray.200">
+              <Text fontSize="xl" fontWeight="bold">
+                {title}
+              </Text>
+            </Box>
+          )}
+          <Box mb="4">
+            {children}
+          </Box>
+          {footerButtons && (
+            <Box pt="4" borderTop="1px solid" borderColor="gray.200">
+              <HStack spacing="3" justifyContent="flex-end">
+                {footerButtons}
+              </HStack>
+            </Box>
+          )}
+        </Box>
+      </Box>
+    </Portal>
+  );
+};
 
 const RiderRequestRidePage = () => {
   const [fromPostcode, setFromPostcode] = useState('');
   const [toPostcode, setToPostcode] = useState('');
-  const [confirmDialog, setConfirmDialog] = useState({ open: false, fare: 0 });
 
-  const [rides] = useState([
-    {
-      id: 1,
-      pickupLocation: '3000, Melbourne CBD',
-      destination: '3141, South Yarra',
-      fareEstimate: 40.00,
-      requestedTime: '2025-01-15T10:30:00',
-      requestedDay: 'Tuesday',
-      status: 'requested'
-    },
-    {
-      id: 2,
-      pickupLocation: '3006, Southbank',
-      destination: '3124, Camberwell',
-      fareEstimate: 40.00,
-      requestedTime: '2025-01-15T14:15:00',
-      requestedDay: 'Tuesday',
-      status: 'confirmed'
-    },
-    {
-      id: 3,
-      pickupLocation: '3121, Richmond',
-      destination: '3182, St Kilda',
-      fareEstimate: 40.00,
-      requestedTime: '2025-01-16T08:45:00',
-      requestedDay: 'Wednesday',
-      status: 'requested'
-    },
-    {
-      id: 4,
-      pickupLocation: '3045, Melbourne Airport',
-      destination: '3181, Prahran',
-      fareEstimate: 60.00,
-      requestedTime: '2025-01-18T12:00:00',
-      requestedDay: 'Saturday',
-      status: 'requested'
-    },
-    {
-      id: 5,
-      pickupLocation: '3400, Bendigo',
-      destination: '3161, Caulfield',
-      fareEstimate: 500.00,
-      requestedTime: '2025-01-19T20:30:00',
-      requestedDay: 'Sunday',
-      status: 'enroute'
+  // Dialog states
+  const [confirmDialog, setConfirmDialog] = useState({ open: false, fare: 0, zoneDescription: '' });
+  const [errorDialog, setErrorDialog] = useState({ open: false, message: '' });
+  const [successDialog, setSuccessDialog] = useState({ open: false, message: '' });
+  const [isLoadingRides, setIsLoadingRides] = useState(true);
+  const [isRequestingRide, setIsRequestingRide] = useState(false);
+  const [rides, setRides] = useState([]);
+
+  // Scheduling options
+  const [rideType, setRideType] = useState('immediate'); // 'immediate' or 'scheduled'
+  const [scheduledDate, setScheduledDate] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('');
+
+  // Mock rider ID - in real app, this would come from authentication
+  // TODO: replace with zustand user variable once login logic is done.
+  const riderId = "rider_001";
+
+  // Fetch ride history from API
+  const fetchRideHistory = async () => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/rides?action=history&riderId=${riderId}`);
+      const data = await response.json();
+
+      if (data.success) {
+        setRides(data.data || []);
+      } else {
+        setErrorDialog({
+          open: true,
+          message: data.error || 'Failed to load ride history'
+        });
+      }
+    } catch (error) {
+      setErrorDialog({
+        open: true,
+        message: 'Network error: Unable to fetch ride history'
+      });
+    } finally {
+      setIsLoadingRides(false);
     }
-  ]);
-
-  const calculateFare = (fromCode, toCode) => {
-    const from = parseInt(fromCode);
-    const to = parseInt(toCode);
-
-    if (from === 3045 || to === 3045) {
-      return 60.00;
-    }
-
-    if (from < 3000 || from > 3999 || to < 3000 || to > 3999) {
-      return 500.00;
-    }
-
-    if ((from >= 3000 && from <= 3299) || (to >= 3000 && to <= 3299)) {
-      return 40.00;
-    }
-
-    if ((from >= 3300 && from <= 3999) || (to >= 3300 && to <= 3999)) {
-      return 220.00;
-    }
-
-    return 40.00;
   };
 
-  const formatTime = (timeString) => {
-    const time = new Date(timeString);
-    return time.toLocaleTimeString('en-AU', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+  // Get fare estimate from API
+  const getFareEstimate = async (pickup, destination) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/rides?action=fare-estimate&pickup=${pickup}&destination=${destination}`);
+      const data = await response.json();
+
+      if (data.success) {
+        return {
+          fare: parseFloat(data.data),
+          zoneDescription: data.message
+        };
+      } else {
+        // Check if it's a postcode error and provide helpful suggestions
+        if (data.error && data.error.includes('postcode')) {
+          const suggestions = 'Available postcodes include: 3000 (Melbourne CBD), 3141 (South Yarra), 3182 (St Kilda), 3045 (Melbourne Airport), 3400 (Bendigo), 2000 (Sydney CBD), 4000 (Brisbane CBD)';
+          throw new Error(`${data.error}. ${suggestions}`);
+        }
+        throw new Error(data.error || 'Failed to calculate fare');
+      }
+    } catch (error) {
+      if (error.message.includes('Available postcodes')) {
+        throw error; // Re-throw our enhanced error message
+      }
+      throw new Error('Network error: Unable to calculate fare');
+    }
   };
 
-  const handleRequestRide = () => {
+  useEffect(() => {
+    fetchRideHistory();
+  }, []);
+
+  const handleRequestRide = async () => {
+    // Validate required fields
     if (!fromPostcode || !toPostcode) {
+      setErrorDialog({ open: true, message: 'Please enter both pickup and destination postcodes' });
       return;
     }
 
     if (fromPostcode.length !== 4 || toPostcode.length !== 4) {
+      setErrorDialog({ open: true, message: 'Please enter valid 4-digit postcodes' });
       return;
     }
 
-    const fare = calculateFare(fromPostcode, toPostcode);
-    setConfirmDialog({ open: true, fare });
+    // Validate scheduled ride fields
+    if (rideType === 'scheduled' && (!scheduledDate || !scheduledTime)) {
+      setErrorDialog({ open: true, message: 'Please select both date and time for scheduled rides' });
+      return;
+    }
+
+    try {
+      const { fare, zoneDescription } = await getFareEstimate(fromPostcode, toPostcode);
+      setConfirmDialog({ open: true, fare, zoneDescription });
+    } catch (error) {
+      setErrorDialog({ open: true, message: error.message });
+    }
   };
 
-  const handleConfirmRide = () => {
-    setConfirmDialog({ open: false, fare: 0 });
-    setFromPostcode('');
-    setToPostcode('');
+  const handleConfirmRide = async () => {
+    setIsRequestingRide(true);
+
+    try {
+      // Prepare request parameters
+      const requestParams = {
+        riderId: riderId,
+        pickup: fromPostcode,
+        destination: toPostcode
+      };
+
+      // Add scheduled time if this is a scheduled ride
+      if (rideType === 'scheduled' && scheduledDate && scheduledTime) {
+        const scheduledDateTime = `${scheduledDate}T${scheduledTime}`;
+        requestParams.scheduledTime = scheduledDateTime;
+      }
+
+      const response = await fetch('http://localhost:8080/api/rides?action=request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams(requestParams)
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Close confirm dialog first
+        setConfirmDialog({ open: false, fare: 0, zoneDescription: '' });
+
+        // Show success message
+        const rideTypeText = rideType === 'scheduled' ? 'scheduled ride' : 'immediate ride';
+        setSuccessDialog({
+          open: true,
+          message: `Your ${rideTypeText} has been requested successfully! You can track its status in your ride history below.`
+        });
+
+        // Refresh ride history after successful request
+        await fetchRideHistory();
+
+        // Reset form fields
+        setFromPostcode('');
+        setToPostcode('');
+        setRideType('immediate');
+        setScheduledDate('');
+        setScheduledTime('');
+      } else {
+        // Close confirm dialog and show error
+        setConfirmDialog({ open: false, fare: 0, zoneDescription: '' });
+        setErrorDialog({ open: true, message: data.error || 'Failed to request ride' });
+      }
+    } catch (error) {
+      // Close confirm dialog and show error
+      setConfirmDialog({ open: false, fare: 0, zoneDescription: '' });
+      setErrorDialog({ open: true, message: 'Network error: Unable to request ride' });
+    } finally {
+      setIsRequestingRide(false);
+    }
   };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'requested': return 'orange.500';
-      case 'confirmed': return 'green.500';
-      case 'enroute': return 'blue.500';
+      case 'REQUESTED': return 'orange.500';
+      case 'ACCEPTED': return 'green.500';
+      case 'ENROUTE': return 'blue.500';
+      case 'COMPLETED': return 'green.600';
+      case 'CANCELLED': return 'red.500';
       default: return 'gray.500';
     }
   };
@@ -165,10 +273,65 @@ const RiderRequestRidePage = () => {
                 </VStack>
               </HStack>
 
+              <VStack spacing={3} align="stretch">
+                <Text fontSize="sm" fontWeight="medium">Ride Type</Text>
+                <HStack spacing={4}>
+                  <Button
+                    variant={rideType === 'immediate' ? 'solid' : 'outline'}
+                    colorScheme={rideType === 'immediate' ? 'blue' : 'gray'}
+                    onClick={() => setRideType('immediate')}
+                    size="sm"
+                  >
+                    Book now (immediate ride)
+                  </Button>
+                  <Button
+                    variant={rideType === 'scheduled' ? 'solid' : 'outline'}
+                    colorScheme={rideType === 'scheduled' ? 'blue' : 'gray'}
+                    onClick={() => setRideType('scheduled')}
+                    size="sm"
+                  >
+                    Schedule for later
+                  </Button>
+                </HStack>
+              </VStack>
+
+              {rideType === 'scheduled' && (
+                <VStack spacing={3} align="stretch">
+                  <HStack spacing={4}>
+                    <VStack spacing={2} align="stretch" flex={1}>
+                      <Text fontSize="sm" fontWeight="medium">Date</Text>
+                      <Input
+                        type="date"
+                        value={scheduledDate}
+                        onChange={(e) => setScheduledDate(e.target.value)}
+                        min={new Date().toISOString().split('T')[0]}
+                      />
+                    </VStack>
+                    <VStack spacing={2} align="stretch" flex={1}>
+                      <Text fontSize="sm" fontWeight="medium">Time</Text>
+                      <Input
+                        type="time"
+                        value={scheduledTime}
+                        onChange={(e) => setScheduledTime(e.target.value)}
+                      />
+                    </VStack>
+                  </HStack>
+                  <Text fontSize="xs" color="gray.600">
+                    Rides can be scheduled at any time, up to 30 days in advance. Availability depends on drivers' schedules.
+                  </Text>
+                </VStack>
+              )}
+
               <Button
                 colorScheme="blue"
                 onClick={handleRequestRide}
-                disabled={!fromPostcode || !toPostcode || fromPostcode.length !== 4 || toPostcode.length !== 4}
+                disabled={
+                  !fromPostcode ||
+                  !toPostcode ||
+                  fromPostcode.length !== 4 ||
+                  toPostcode.length !== 4 ||
+                  (rideType === 'scheduled' && (!scheduledDate || !scheduledTime))
+                }
               >
                 Request
               </Button>
@@ -180,7 +343,14 @@ const RiderRequestRidePage = () => {
           Your Rides
         </Text>
 
-        {rides.length === 0 ? (
+        {isLoadingRides ? (
+          <Box textAlign="center" py={8}>
+            <Spinner size="lg" />
+            <Text color="gray.500" mt={4}>
+              Loading rides...
+            </Text>
+          </Box>
+        ) : rides.length === 0 ? (
           <Text color="gray.500" textAlign="center" py={8}>
             No rides found.
           </Text>
@@ -191,7 +361,7 @@ const RiderRequestRidePage = () => {
                 <Card.Body>
                   <VStack spacing={3} align="stretch">
                     <Text fontSize="md" fontWeight="semibold">
-                      {ride.pickupLocation} → {ride.destination}
+                      {ride.pickupPostcode} → {ride.destinationPostcode}
                     </Text>
 
                     <VStack spacing={2} align="stretch">
@@ -200,7 +370,7 @@ const RiderRequestRidePage = () => {
                           Time:
                         </Text>
                         <Text fontSize="sm">
-                          {formatTime(ride.requestedTime)} on {ride.requestedDay}
+                          {ride.formattedRequestTime}
                         </Text>
                       </HStack>
 
@@ -209,7 +379,16 @@ const RiderRequestRidePage = () => {
                           Fare:
                         </Text>
                         <Text fontSize="sm" fontWeight="bold" color="green.600">
-                          ${ride.fareEstimate.toFixed(2)}
+                          {ride.formattedFare}
+                        </Text>
+                      </HStack>
+
+                      <HStack>
+                        <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                          Duration:
+                        </Text>
+                        <Text fontSize="sm">
+                          ~{ride.estimatedDuration} minutes
                         </Text>
                       </HStack>
 
@@ -226,6 +405,17 @@ const RiderRequestRidePage = () => {
                           {ride.status.replace('_', ' ')}
                         </Text>
                       </HStack>
+
+                      {ride.driverId && (
+                        <HStack>
+                          <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                            Driver:
+                          </Text>
+                          <Text fontSize="sm">
+                            {ride.driverId}
+                          </Text>
+                        </HStack>
+                      )}
                     </VStack>
                   </VStack>
                 </Card.Body>
@@ -235,35 +425,96 @@ const RiderRequestRidePage = () => {
         )}
       </VStack>
 
-      <DialogRoot open={confirmDialog.open} onOpenChange={(e) => setConfirmDialog({ open: e.open, fare: confirmDialog.fare })}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Ride Request</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <VStack spacing={3} align="stretch">
-              <Text>From: {fromPostcode}</Text>
-              <Text>To: {toPostcode}</Text>
-              <Text fontSize="lg" fontWeight="bold" color="green.600">
-                Estimated Fare: ${confirmDialog.fare.toFixed(2)}
-              </Text>
-              <Text color="gray.600" fontSize="sm">
-                Do you want to proceed with this ride request?
-              </Text>
-            </VStack>
-          </DialogBody>
-          <DialogFooter>
-            <DialogCloseTrigger asChild>
-              <Button variant="outline" mr={3}>
-                Cancel
-              </Button>
-            </DialogCloseTrigger>
-            <Button colorScheme="blue" onClick={handleConfirmRide}>
-              Confirm Request
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
+      <SimplePopup
+        isOpen={confirmDialog.open}
+        onClose={() => setConfirmDialog({ open: false, fare: 0, zoneDescription: '' })}
+        title="Confirm Ride Request"
+        footerButtons={[
+          <Button
+            key="cancel"
+            variant="outline"
+            disabled={isRequestingRide}
+            onClick={() => setConfirmDialog({ open: false, fare: 0, zoneDescription: '' })}
+          >
+            Cancel
+          </Button>,
+          <Button
+            key="confirm"
+            colorScheme="blue"
+            onClick={handleConfirmRide}
+            disabled={isRequestingRide}
+          >
+            {isRequestingRide ? 'Requesting...' : 'Confirm Request'}
+          </Button>
+        ]}
+      >
+        <VStack spacing={3} align="stretch">
+          <Text>From: {fromPostcode}</Text>
+          <Text>To: {toPostcode}</Text>
+          <Text fontSize="lg" fontWeight="bold" color="green.600">
+            Estimated Fare: ${confirmDialog.fare ? confirmDialog.fare.toFixed(2) : '0.00'}
+          </Text>
+          {confirmDialog.zoneDescription && (
+            <Text color="gray.600" fontSize="sm" fontStyle="italic">
+              {confirmDialog.zoneDescription}
+            </Text>
+          )}
+          {rideType === 'scheduled' && scheduledDate && scheduledTime && (
+            <Text fontSize="md" fontWeight="medium" color="blue.600">
+              Scheduled for: {new Date(`${scheduledDate}T${scheduledTime}`).toLocaleString('en-AU', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Australia/Melbourne'
+              })} (Melbourne time)
+            </Text>
+          )}
+          {rideType === 'immediate' && (
+            <Text fontSize="md" fontWeight="medium" color="orange.600">
+              Type: Immediate ride (now)
+            </Text>
+          )}
+          <Text color="gray.600" fontSize="sm">
+            Do you want to proceed with this ride request?
+          </Text>
+        </VStack>
+      </SimplePopup>
+
+      <SimplePopup
+        isOpen={errorDialog.open}
+        onClose={() => setErrorDialog({ open: false, message: '' })}
+        title="Error"
+        footerButtons={[
+          <Button
+            key="ok"
+            colorScheme="red"
+            onClick={() => setErrorDialog({ open: false, message: '' })}
+          >
+            OK
+          </Button>
+        ]}
+      >
+        <Text>{errorDialog.message}</Text>
+      </SimplePopup>
+
+      <SimplePopup
+        isOpen={successDialog.open}
+        onClose={() => setSuccessDialog({ open: false, message: '' })}
+        title="Success"
+        footerButtons={[
+          <Button
+            key="ok"
+            colorScheme="green"
+            onClick={() => setSuccessDialog({ open: false, message: '' })}
+          >
+            OK
+          </Button>
+        ]}
+      >
+        <Text>{successDialog.message}</Text>
+      </SimplePopup>
     </Box>
   );
 };

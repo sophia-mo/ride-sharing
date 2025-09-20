@@ -3,6 +3,7 @@ package gofback.jdbc;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Properties;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -99,14 +100,27 @@ public class Connector {
             e.printStackTrace();
             throw new SQLException("PostgreSQL JDBC driver not found", e);
         }
-        
+
         // Configuration loaded from environment variables
-        
+
         // Build connection URL and properties
         String url = buildConnectionUrl();
         Properties props = buildConnectionProperties();
-        
-        return DriverManager.getConnection(url, props);
+
+        Connection connection = DriverManager.getConnection(url, props);
+
+        // Set search_path after connection for Neon compatibility
+        String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        if (schema != null && !schema.isEmpty()) {
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute("SET search_path TO " + schema + ", public");
+            } catch (SQLException e) {
+                System.err.println("Warning: Could not set search_path: " + e.getMessage());
+                // Don't throw - continue with connection
+            }
+        }
+
+        return connection;
     }
     
     private static String buildConnectionUrl() {
@@ -136,6 +150,7 @@ public class Connector {
         String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
         if (schema != null && !schema.isEmpty()) {
             props.setProperty("currentSchema", schema);
+            // Note: Neon doesn't support search_path in options, will set it after connection
         }
         
         // Get SSL settings from environment variables
