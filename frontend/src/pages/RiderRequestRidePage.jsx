@@ -12,6 +12,7 @@ import {
   Portal,
 } from '@chakra-ui/react';
 import { API_ENDPOINTS } from '../config/api';
+import useAppStore from '../store/useAppStore';
 
 // Simple custom popup component
 const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
@@ -65,6 +66,7 @@ const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
 };
 
 const RiderRequestRidePage = () => {
+  const { user } = useAppStore();
   const [fromPostcode, setFromPostcode] = useState('');
   const [toPostcode, setToPostcode] = useState('');
 
@@ -81,9 +83,8 @@ const RiderRequestRidePage = () => {
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('');
 
-  // Mock rider ID - in real app, this would come from authentication
-  // TODO: replace with zustand user variable once login logic is done.
-  const riderId = "rider_001";
+  // Get rider ID from authenticated user
+  const riderId = user?.id || "rider_001";
 
   // Fetch ride history from API
   const fetchRideHistory = async () => {

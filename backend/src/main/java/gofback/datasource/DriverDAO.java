@@ -21,7 +21,7 @@ public class DriverDAO {
 
     /**
      * Save a new driver to the database with complete user data
-     * Creates entries in both app_user and driver tables
+     * Creates entries in app_user, driver, and wallet tables
      */
     public boolean saveDriverWithUserData(String userId, String name, String email, String password, Driver driver) {
         String userSql = """
@@ -52,6 +52,12 @@ public class DriverDAO {
             try (PreparedStatement driverStmt = conn.prepareStatement(driverSql)) {
                 driverStmt.setString(1, driver.getUserId());
                 driverStmt.executeUpdate();
+            }
+
+            // Create wallet for the new driver
+            WalletDAO walletDAO = new WalletDAO();
+            if (!walletDAO.createWalletForUser(userId)) {
+                throw new SQLException("Failed to create wallet for driver");
             }
 
             conn.commit(); // Commit transaction

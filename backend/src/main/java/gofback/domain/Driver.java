@@ -5,27 +5,57 @@ package gofback.domain;
 */
 public class Driver {
     private String userId;
+    private String name;
+    private String email;
     private String licenseNumber;
     private String vehicleInfo;
     private double rating;
 
-    // Constructor for new driver
-    public Driver(String userId, String licenseNumber, String vehicleInfo) {
+    // Constructor for new driver registration
+    public Driver(String userId, String name, String email, String licenseNumber, String vehicleInfo) {
         this.userId = userId;
+        this.name = name;
+        this.email = email;
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = 0.0; // New drivers start with no rating
-        
+
+        validateDriver();
+    }
+
+    // Constructor for new driver (backward compatibility)
+    public Driver(String userId, String licenseNumber, String vehicleInfo) {
+        this.userId = userId;
+        this.name = "";
+        this.email = "";
+        this.licenseNumber = licenseNumber;
+        this.vehicleInfo = vehicleInfo;
+        this.rating = 0.0; // New drivers start with no rating
+
         validateDriver();
     }
 
     // Constructor for existing driver (from database)
-    public Driver(String userId, String licenseNumber, String vehicleInfo, double rating) {
+    public Driver(String userId, String name, String email, String licenseNumber, String vehicleInfo, double rating) {
         this.userId = userId;
+        this.name = name;
+        this.email = email;
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = rating;
-        
+
+        validateDriver();
+    }
+
+    // Constructor for existing driver (backward compatibility)
+    public Driver(String userId, String licenseNumber, String vehicleInfo, double rating) {
+        this.userId = userId;
+        this.name = "";
+        this.email = "";
+        this.licenseNumber = licenseNumber;
+        this.vehicleInfo = vehicleInfo;
+        this.rating = rating;
+
         validateDriver();
     }
 
@@ -36,12 +66,27 @@ public class Driver {
         if (userId == null || userId.trim().isEmpty()) {
             throw new IllegalArgumentException("User ID cannot be null or empty");
         }
+        if (name != null && !name.trim().isEmpty()) {
+            // Name validation only if provided
+        }
+        if (email != null && !email.trim().isEmpty()) {
+            if (!isValidEmail(email)) {
+                throw new IllegalArgumentException("Invalid email format");
+            }
+        }
         if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
             throw new IllegalArgumentException("License number cannot be null or empty");
         }
         if (rating < 0.0 || rating > 5.0) {
             throw new IllegalArgumentException("Rating must be between 0.0 and 5.0");
         }
+    }
+
+    /**
+     * Business logic: Check if email format is valid
+     */
+    private boolean isValidEmail(String email) {
+        return email.contains("@") && email.contains(".");
     }
 
     /**
@@ -79,6 +124,14 @@ public class Driver {
         return userId;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
     public String getLicenseNumber() {
         return licenseNumber;
     }
@@ -92,6 +145,21 @@ public class Driver {
     }
 
     // Setters with validation
+    public void setName(String name) {
+        if (name != null && !name.trim().isEmpty()) {
+            this.name = name.trim();
+        }
+    }
+
+    public void setEmail(String email) {
+        if (email != null && !email.trim().isEmpty()) {
+            if (!isValidEmail(email)) {
+                throw new IllegalArgumentException("Invalid email format");
+            }
+            this.email = email.trim();
+        }
+    }
+
     public void setLicenseNumber(String licenseNumber) {
         if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
             throw new IllegalArgumentException("License number cannot be null or empty");

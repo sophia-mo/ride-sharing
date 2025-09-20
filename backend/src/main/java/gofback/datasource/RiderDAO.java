@@ -28,7 +28,7 @@ public class RiderDAO {
 
     /**
      * Save a new rider to the database with complete user data
-     * Creates entries in both app_user and rider tables
+     * Creates entries in app_user, rider, and wallet tables
      */
     public boolean saveRiderWithUserData(String userId, String name, String email, String password, Rider rider) {
         String userSql = """
@@ -59,6 +59,12 @@ public class RiderDAO {
             try (PreparedStatement riderStmt = conn.prepareStatement(riderSql)) {
                 riderStmt.setString(1, rider.getId());
                 riderStmt.executeUpdate();
+            }
+
+            // Create wallet for the new rider
+            WalletDAO walletDAO = new WalletDAO();
+            if (!walletDAO.createWalletForUser(userId)) {
+                throw new SQLException("Failed to create wallet for rider");
             }
 
             conn.commit(); // Commit transaction
