@@ -1,7 +1,11 @@
 package gofback.servlet;
 
 import gofback.datasource.UserDAO;
+import gofback.datasource.RiderDAO;
+import gofback.datasource.DriverDAO;
 import gofback.domain.User;
+import gofback.domain.Rider;
+import gofback.domain.Driver;
 import gofback.security.UserDetailServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -28,6 +32,8 @@ import java.util.UUID;
 public class AuthenticationServlet extends HttpServlet {
 
     private UserDAO userDAO;
+    private RiderDAO riderDAO;
+    private DriverDAO driverDAO;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
 
@@ -35,6 +41,8 @@ public class AuthenticationServlet extends HttpServlet {
     public void init() throws ServletException {
         super.init();
         this.userDAO = new UserDAO();
+        this.riderDAO = new RiderDAO();
+        this.driverDAO = new DriverDAO();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
     }
@@ -214,15 +222,23 @@ public class AuthenticationServlet extends HttpServlet {
             String hashedPassword = passwordEncoder.encode(password);
 
             User newUser = new User(userId, name.trim(), email.trim(), hashedPassword, role);
+            boolean userCreated = false;
 
-            // Save user to database
-            if (userDAO.save(newUser)) {
-                // If user is a rider or driver, create corresponding record
-                if ("RIDER".equals(role)) {
-                    // Create rider record
-                    // Note: You might want to integrate with RiderDAO here
-                }
+            // Create user record based on role using appropriate DAO
+            if ("RIDER".equals(role)) {
+                // Create rider record (this creates both app_user and rider records)
+                Rider newRider = new Rider(userId, name.trim(), email.trim());
+                userCreated = riderDAO.saveRiderWithUserData(userId, name.trim(), email.trim(), hashedPassword, newRider);
+            } else if ("DRIVER".equals(role)) {
+                // Create driver record (this creates both app_user and driver records)
+                Driver newDriver = new Driver(userId, "PENDING", "PENDING");
+                userCreated = driverDAO.saveDriverWithUserData(userId, name.trim(), email.trim(), hashedPassword, newDriver);
+            } else {
+                // For other roles, use UserDAO
+                userCreated = userDAO.save(newUser);
+            }
 
+            if (userCreated) {
                 sendSuccessResponse(response, 201, createUserResponse(newUser), "User registered successfully");
             } else {
                 sendErrorResponse(response, 500, "Failed to register user");

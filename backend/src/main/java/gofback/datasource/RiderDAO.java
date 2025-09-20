@@ -23,6 +23,14 @@ public class RiderDAO {
      * Creates entries in both app_user and rider tables
      */
     public boolean save(Rider rider) {
+        return saveRiderWithUserData(rider.getId(), rider.getName(), rider.getEmail(), "default_password", rider);
+    }
+
+    /**
+     * Save a new rider to the database with complete user data
+     * Creates entries in both app_user and rider tables
+     */
+    public boolean saveRiderWithUserData(String userId, String name, String email, String password, Rider rider) {
         String userSql = """
             INSERT INTO app_user (id, name, email, password, role)
             VALUES (?, ?, ?, ?, 'RIDER')
@@ -40,10 +48,10 @@ public class RiderDAO {
 
             // Insert into app_user table
             try (PreparedStatement userStmt = conn.prepareStatement(userSql)) {
-                userStmt.setString(1, rider.getId());
-                userStmt.setString(2, rider.getName());
-                userStmt.setString(3, rider.getEmail());
-                userStmt.setString(4, "default_password"); // TODO: Handle password properly
+                userStmt.setString(1, userId);
+                userStmt.setString(2, name);
+                userStmt.setString(3, email);
+                userStmt.setString(4, password);
                 userStmt.executeUpdate();
             }
 
