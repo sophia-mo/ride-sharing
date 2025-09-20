@@ -7,9 +7,9 @@
 const getApiBaseUrl = () => {
     const environment = process.env.REACT_APP_ENVIRONMENT || process.env.NODE_ENV;
     if (environment === 'development') {
-        return "http://localhost:8080";
+        return "http://localhost:8080/api";
     }
-    return "https://gof-api.onrender.com";
+    return "https://gof-api.onrender.com/api";
 };
 
 const API_BASE_URL = getApiBaseUrl();
