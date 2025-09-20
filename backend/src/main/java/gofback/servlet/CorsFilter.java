@@ -29,7 +29,12 @@ public class CorsFilter implements Filter {
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
         // Set CORS headers
-        httpResponse.setHeader("Access-Control-Allow-Origin", "*");
+        String origin = httpRequest.getHeader("Origin");
+        if (origin != null && (origin.startsWith("http://localhost:") || origin.startsWith("https://gof-ui"))) {
+            httpResponse.setHeader("Access-Control-Allow-Origin", origin);
+        } else {
+            httpResponse.setHeader("Access-Control-Allow-Origin", "http://localhost:3000");
+        }
         httpResponse.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         httpResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
         httpResponse.setHeader("Access-Control-Allow-Credentials", "true");

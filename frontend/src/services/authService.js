@@ -23,7 +23,7 @@ class AuthService {
    */
   async login(email, password) {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -67,7 +67,7 @@ class AuthService {
     try {
       const { name, email, password, role } = userData;
 
-      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -110,7 +110,7 @@ class AuthService {
    */
   async logout() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+      const response = await fetch(`${API_BASE_URL}/auth/logout`, {
         method: 'POST',
         credentials: 'include'
       });
@@ -136,7 +136,7 @@ class AuthService {
    */
   async getCurrentUser() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/user`, {
+      const response = await fetch(`${API_BASE_URL}/auth/user`, {
         method: 'GET',
         credentials: 'include'
       });
@@ -169,7 +169,7 @@ class AuthService {
    */
   async checkAuthStatus() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/status`, {
+      const response = await fetch(`${API_BASE_URL}/auth/status`, {
         method: 'GET',
         credentials: 'include'
       });
