@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import './App.css';
 import { Provider } from "./components/ui/provider";
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -13,7 +13,40 @@ import RideAcceptedPage from './pages/RideAcceptedPage';
 import useAppStore from './store/useAppStore';
 
 function App() {
-  const { isAuthenticated, userRole } = useAppStore();
+  const { isAuthenticated, userRole, initializeAuth } = useAppStore();
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Initialize authentication on app start
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        await initializeAuth();
+      } catch (error) {
+        console.error('Failed to initialize authentication:', error);
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    initAuth();
+  }, [initializeAuth]);
+
+  // Show loading state while initializing
+  if (isInitializing) {
+    return (
+      <Provider>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          fontSize: '18px'
+        }}>
+          Loading...
+        </div>
+      </Provider>
+    );
+  }
 
   return (
     <Provider>

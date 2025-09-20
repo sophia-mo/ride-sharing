@@ -1,0 +1,382 @@
+package gofback.servlet;
+
+import gofback.datasource.UserDAO;
+import gofback.domain.User;
+import gofback.security.CustomUserDetailsService;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.UUID;
+
+/**
+ * Servlet for handling authentication operations.
+ * Provides REST-like API endpoints for login, logout, and registration.
+ */
+@WebServlet("/api/auth/*")
+public class AuthenticationServlet extends HttpServlet {
+
+    private UserDAO userDAO;
+    private PasswordEncoder passwordEncoder;
+    private CustomUserDetailsService userDetailsService;
+
+    @Override
+    public void init() throws ServletException {
+        super.init();
+        this.userDAO = new UserDAO();
+        this.passwordEncoder = new BCryptPasswordEncoder();
+        this.userDetailsService = new CustomUserDetailsService();
+    }
+
+    /**
+     * Handle OPTIONS requests for CORS preflight
+     */
+    @Override
+    protected void doOptions(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+        response.setHeader("Access-Control-Allow-Credentials", "true");
+        response.setHeader("Access-Control-Max-Age", "3600");
+        response.setStatus(HttpServletResponse.SC_OK);
+    }
+
+    /**
+     * Handle GET requests
+     * - /api/auth/user : Get current authenticated user info
+     * - /api/auth/status : Get authentication status
+     */
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        String pathInfo = request.getPathInfo();
+        if (pathInfo == null) {
+            sendErrorResponse(response, 400, "Invalid endpoint");
+            return;
+        }
+
+        try {
+            switch (pathInfo) {
+                case "/user":
+                    handleGetCurrentUser(request, response);
+                    break;
+                case "/status":
+                    handleGetAuthStatus(request, response);
+                    break;
+                default:
+                    sendErrorResponse(response, 404, "Endpoint not found");
+            }
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Internal server error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handle POST requests
+     * - /api/auth/login : User login
+     * - /api/auth/register : User registration
+     * - /api/auth/logout : User logout
+     */
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        String pathInfo = request.getPathInfo();
+        if (pathInfo == null) {
+            sendErrorResponse(response, 400, "Invalid endpoint");
+            return;
+        }
+
+        try {
+            switch (pathInfo) {
+                case "/login":
+                    handleLogin(request, response);
+                    break;
+                case "/register":
+                    handleRegister(request, response);
+                    break;
+                case "/logout":
+                    handleLogout(request, response);
+                    break;
+                default:
+                    sendErrorResponse(response, 404, "Endpoint not found");
+            }
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Internal server error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handle user login
+     */
+    private void handleLogin(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        String email = request.getParameter("email");
+        String password = request.getParameter("password");
+
+        if (email == null || password == null || email.trim().isEmpty() || password.trim().isEmpty()) {
+            sendErrorResponse(response, 400, "Email and password are required");
+            return;
+        }
+
+        try {
+            // Find user by email
+            User user = userDAO.findByEmail(email.trim());
+            if (user == null) {
+                sendErrorResponse(response, 401, "Invalid email or password");
+                return;
+            }
+
+            // Verify password
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                sendErrorResponse(response, 401, "Invalid email or password");
+                return;
+            }
+
+            // Create authentication token
+            UsernamePasswordAuthenticationToken authToken =
+                new UsernamePasswordAuthenticationToken(email, password);
+
+            // Set authentication in security context
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+
+            // Store security context in session
+            HttpSession session = request.getSession(true);
+            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                               SecurityContextHolder.getContext());
+
+            // Return success response with user info
+            sendSuccessResponse(response, 200, createUserResponse(user), "Login successful");
+
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Login failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handle user registration
+     */
+    private void handleRegister(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        String name = request.getParameter("name");
+        String email = request.getParameter("email");
+        String password = request.getParameter("password");
+        String role = request.getParameter("role");
+
+        if (name == null || email == null || password == null ||
+            name.trim().isEmpty() || email.trim().isEmpty() || password.trim().isEmpty()) {
+            sendErrorResponse(response, 400, "Name, email, and password are required");
+            return;
+        }
+
+        // Default role to RIDER if not specified
+        if (role == null || role.trim().isEmpty()) {
+            role = "RIDER";
+        }
+
+        // Validate role
+        if (!role.equals("RIDER") && !role.equals("DRIVER") && !role.equals("ADMIN")) {
+            sendErrorResponse(response, 400, "Invalid role. Must be RIDER, DRIVER, or ADMIN");
+            return;
+        }
+
+        try {
+            // Check if user already exists
+            if (userDAO.existsByEmail(email.trim())) {
+                sendErrorResponse(response, 409, "User with this email already exists");
+                return;
+            }
+
+            // Create new user
+            String userId = UUID.randomUUID().toString();
+            String hashedPassword = passwordEncoder.encode(password);
+
+            User newUser = new User(userId, name.trim(), email.trim(), hashedPassword, role);
+
+            // Save user to database
+            if (userDAO.save(newUser)) {
+                // If user is a rider or driver, create corresponding record
+                if ("RIDER".equals(role)) {
+                    // Create rider record
+                    // Note: You might want to integrate with RiderDAO here
+                }
+
+                sendSuccessResponse(response, 201, createUserResponse(newUser), "User registered successfully");
+            } else {
+                sendErrorResponse(response, 500, "Failed to register user");
+            }
+
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Registration failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handle user logout
+     */
+    private void handleLogout(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        try {
+            // Clear security context
+            SecurityContextHolder.clearContext();
+
+            // Invalidate session
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+
+            sendSuccessResponse(response, 200, null, "Logout successful");
+
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Logout failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get current authenticated user
+     */
+    private void handleGetCurrentUser(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+            if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+                sendErrorResponse(response, 401, "Not authenticated");
+                return;
+            }
+
+            String email = auth.getName();
+            User user = userDAO.findByEmail(email);
+
+            if (user != null) {
+                sendSuccessResponse(response, 200, createUserResponse(user), "User retrieved successfully");
+            } else {
+                sendErrorResponse(response, 404, "User not found");
+            }
+
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Failed to get user: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get authentication status
+     */
+    private void handleGetAuthStatus(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            boolean isAuthenticated = auth != null && auth.isAuthenticated() &&
+                                    !"anonymousUser".equals(auth.getPrincipal());
+
+            String statusData = String.format("{\"authenticated\":%b}", isAuthenticated);
+            sendRawSuccessResponse(response, 200, statusData, "Status retrieved");
+
+        } catch (Exception e) {
+            sendErrorResponse(response, 500, "Failed to get status: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Create user response object (without sensitive data)
+     */
+    private String createUserResponse(User user) {
+        return String.format(
+            "{\"id\":\"%s\",\"name\":\"%s\",\"email\":\"%s\",\"role\":\"%s\"}",
+            escapeJson(user.getId()),
+            escapeJson(user.getName()),
+            escapeJson(user.getEmail()),
+            escapeJson(user.getRole())
+        );
+    }
+
+    /**
+     * Send success response with data
+     */
+    private void sendSuccessResponse(HttpServletResponse response, int status, String data, String message)
+            throws IOException {
+        response.setStatus(status);
+        PrintWriter out = response.getWriter();
+
+        out.print("{");
+        out.print("\"success\": true,");
+        out.print("\"message\": \"" + escapeJson(message) + "\"");
+
+        if (data != null) {
+            out.print(",\"data\": " + data);
+        }
+
+        out.print("}");
+        out.flush();
+    }
+
+    /**
+     * Send raw success response (data already formatted as JSON)
+     */
+    private void sendRawSuccessResponse(HttpServletResponse response, int status, String jsonData, String message)
+            throws IOException {
+        response.setStatus(status);
+        PrintWriter out = response.getWriter();
+
+        out.print("{");
+        out.print("\"success\": true,");
+        out.print("\"message\": \"" + escapeJson(message) + "\",");
+        out.print("\"data\": " + jsonData);
+        out.print("}");
+        out.flush();
+    }
+
+    /**
+     * Send error response
+     */
+    private void sendErrorResponse(HttpServletResponse response, int status, String message)
+            throws IOException {
+        response.setStatus(status);
+        PrintWriter out = response.getWriter();
+
+        out.print("{");
+        out.print("\"success\": false,");
+        out.print("\"error\": \"" + escapeJson(message) + "\"");
+        out.print("}");
+        out.flush();
+    }
+
+    /**
+     * Escape JSON special characters
+     */
+    private String escapeJson(String str) {
+        if (str == null) return "";
+        return str.replace("\\", "\\\\")
+                  .replace("\"", "\\\"")
+                  .replace("\n", "\\n")
+                  .replace("\r", "\\r")
+                  .replace("\t", "\\t");
+    }
+}

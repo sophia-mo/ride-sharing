@@ -18,6 +18,11 @@ public class AppStartupListener implements ServletContextListener {
 		System.out.println("AppStartupListener.contextInitialized() called");
 		sce.getServletContext().log("AppStartupListener.contextInitialized() called");
 
+		// Skip database initialization for testing
+		System.out.println("Skipping database initialization for testing");
+		return;
+
+		/*
 		try (Connection connection = Connector.getConnection()) {
 			String schema = Connector.getConfiguredSchema();
 			System.out.println("Initializing schema: " + schema);
@@ -39,6 +44,7 @@ public class AppStartupListener implements ServletContextListener {
 			e.printStackTrace();
 			sce.getServletContext().log("Failed to initialise database: " + e.getMessage(), e);
 		}
+		*/
 	}
 
 	@Override

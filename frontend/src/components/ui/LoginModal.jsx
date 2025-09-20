@@ -21,52 +21,102 @@ import useAppStore from '../../store/useAppStore';
 import { PasswordInput } from './PasswordInput';
 
 const LoginModal = ({ isOpen, onClose }) => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
   const [role, setRole] = useState('rider');
   const [error, setError] = useState('');
-  const { login } = useAppStore();
+  const [isLoading, setIsLoading] = useState(false);
+  const { login, register } = useAppStore();
   const navigate = useNavigate();
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError('Please enter both email and password');
+      return;
+    }
 
-    // TODO: replace the login() logic in src/store/useAppStore.js
-    const result = login(username);
+    setIsLoading(true);
+    setError('');
 
-    if (result.success) {
-      onClose();
-      setError('');
-      // Navigate to appropriate page based on user role
-      if (result.user.role === 'driver') {
-        navigate('/driver');
-      } else if (result.user.role === 'rider') {
-        navigate('/rider');
+    try {
+      const result = await login(email.trim(), password);
+
+      if (result.success) {
+        onClose();
+        setError('');
+        // Navigate to appropriate page based on user role
+        if (result.user.role.toLowerCase() === 'driver') {
+          navigate('/driver');
+        } else if (result.user.role.toLowerCase() === 'rider') {
+          navigate('/rider');
+        } else {
+          navigate('/dashboard'); // Default for admin or other roles
+        }
+      } else {
+        setError(result.error || 'Login failed. Please check your credentials.');
       }
-    } else {
-      setError('Please enter "driver" or "rider" as username');
+    } catch (error) {
+      setError('Login failed. Please check your connection and try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleRegister = () => {
-    setError('');
-
-    if (!name || !email || !password) {
+  const handleRegister = async () => {
+    if (!name || !registerEmail || !registerPassword) {
       setError('Please fill in all fields');
       return;
     }
 
-    setError('Email already exists. Please use a different email.');
-  }; // TODO: replace the register logic
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const userData = {
+        name: name.trim(),
+        email: registerEmail.trim(),
+        password: registerPassword,
+        role: role
+      };
+
+      const result = await register(userData);
+
+      if (result.success) {
+        setError('');
+        // Show success message and switch to login tab
+        setError('Registration successful! Please log in with your credentials.');
+        // Clear registration form
+        setName('');
+        setRegisterEmail('');
+        setRegisterPassword('');
+        setRole('rider');
+
+        // Optionally switch to login tab after a delay
+        setTimeout(() => {
+          setError('');
+        }, 3000);
+      } else {
+        setError(result.error || 'Registration failed. Please try again.');
+      }
+    } catch (error) {
+      setError('Registration failed. Please check your connection and try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleClose = () => {
-    setUsername('');
+    setEmail('');
     setPassword('');
     setName('');
-    setEmail('');
+    setRegisterEmail('');
+    setRegisterPassword('');
     setRole('rider');
     setError('');
+    setIsLoading(false);
     onClose();
   };
 
@@ -104,11 +154,13 @@ const LoginModal = ({ isOpen, onClose }) => {
             <Tabs.Content value="login">
               <VStack spacing={4} mt={4}>
                 <Box width="100%">
-                  <Text mb={2}>Username</Text>
+                  <Text mb={2}>Email</Text>
                   <Input
-                    placeholder="Enter your username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isLoading}
                   />
                 </Box>
                 <Box width="100%">
@@ -117,14 +169,20 @@ const LoginModal = ({ isOpen, onClose }) => {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+                    onKeyPress={(e) => e.key === 'Enter' && !isLoading && handleLogin()}
+                    disabled={isLoading}
                   />
                 </Box>
                 <Text fontSize="sm" color="gray.500">
-                  Current Dummy users are "driver" and "rider" with no password
+                  Test users: admin@test.com, rider@test.com, driver@test.com (password: admin123, rider123, driver123)
                 </Text>
-                <Button onClick={handleLogin} width="100%">
-                  Login
+                <Button
+                  onClick={handleLogin}
+                  width="100%"
+                  disabled={isLoading}
+                  loading={isLoading}
+                >
+                  {isLoading ? 'Logging in...' : 'Login'}
                 </Button>
               </VStack>
             </Tabs.Content>
@@ -137,6 +195,7 @@ const LoginModal = ({ isOpen, onClose }) => {
                     placeholder="Enter your full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    disabled={isLoading}
                   />
                 </Box>
                 <Box width="100%">
@@ -144,20 +203,22 @@ const LoginModal = ({ isOpen, onClose }) => {
                   <Input
                     type="email"
                     placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={registerEmail}
+                    onChange={(e) => setRegisterEmail(e.target.value)}
+                    disabled={isLoading}
                   />
                 </Box>
                 <Box width="100%">
                   <Text mb={2}>Password</Text>
                   <PasswordInput
                     placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    value={registerPassword}
+                    onChange={(e) => setRegisterPassword(e.target.value)}
+                    disabled={isLoading}
                   />
                 </Box>
                 <Box width="100%">
-                  <RadioCard.Root value={role} onValueChange={(e) => setRole(e.value)}>
+                  <RadioCard.Root value={role} onValueChange={(e) => setRole(e.value)} disabled={isLoading}>
                     <RadioCard.Label>Role</RadioCard.Label>
                     <HStack align="stretch">
                       <RadioCard.Item value="rider">
@@ -177,15 +238,25 @@ const LoginModal = ({ isOpen, onClose }) => {
                     </HStack>
                   </RadioCard.Root>
                 </Box>
-                <Button mt="10pt" onClick={handleRegister} width="100%">
-                  Sign Up
+                <Button
+                  mt="10pt"
+                  onClick={handleRegister}
+                  width="100%"
+                  disabled={isLoading}
+                  loading={isLoading}
+                >
+                  {isLoading ? 'Signing up...' : 'Sign Up'}
                 </Button>
               </VStack>
             </Tabs.Content>
           </Tabs.Root>
 
           {error && (
-            <Text color="red.500" fontSize="sm" mt={4}>
+            <Text
+              color={error.includes('successful') ? 'green.500' : 'red.500'}
+              fontSize="sm"
+              mt={4}
+            >
               {error}
             </Text>
           )}

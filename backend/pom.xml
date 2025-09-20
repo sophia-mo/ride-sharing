@@ -15,7 +15,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <failOnMissingWebXml>false</failOnMissingWebXml>
         <junit.version>5.8.2</junit.version>
-        <org.springframework.security.version>6.5.3</org.springframework.security.version>
+        <org.springframework.security.version>6.1.5</org.springframework.security.version>
     </properties>
 
     <dependencies>
@@ -23,17 +23,17 @@
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
-            <version>6.1.10</version>
+            <version>6.0.13</version>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>
-            <version>6.1.10</version>
+            <version>6.0.13</version>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-webmvc</artifactId>
-            <version>6.1.10</version>
+            <version>6.0.13</version>
         </dependency>
 
         <!-- Spring Security Dependencies -->
@@ -77,11 +77,11 @@
             <version>1.9.4</version>
         </dependency>
 
-        <!-- Servlet API -->
+        <!-- Servlet API - using jakarta for Tomcat 10 compatibility -->
         <dependency>
             <groupId>jakarta.servlet</groupId>
             <artifactId>jakarta.servlet-api</artifactId>
-            <version>5.0.0</version>
+            <version>6.0.0</version>
             <scope>provided</scope>
         </dependency>
 
@@ -119,14 +119,21 @@
                 <version>3.3.2</version>
             </plugin>
 
-            <!-- Tomcat Plugin for local development -->
+            <!-- Cargo Plugin for Tomcat 10 support -->
             <plugin>
-                <groupId>org.apache.tomcat.maven</groupId>
-                <artifactId>tomcat7-maven-plugin</artifactId>
-                <version>2.2</version>
+                <groupId>org.codehaus.cargo</groupId>
+                <artifactId>cargo-maven3-plugin</artifactId>
+                <version>1.10.10</version>
                 <configuration>
-                    <port>8080</port>
-                    <path>/</path>
+                    <container>
+                        <containerId>tomcat10x</containerId>
+                        <type>embedded</type>
+                    </container>
+                    <configuration>
+                        <properties>
+                            <cargo.servlet.port>8080</cargo.servlet.port>
+                        </properties>
+                    </configuration>
                 </configuration>
             </plugin>
         </plugins>

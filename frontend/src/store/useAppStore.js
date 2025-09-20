@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-
-const DUMMY_USERS = {
-  driver: { id: 1, username: 'driver', role: 'driver', name: 'Driver User' },
-  rider: { id: 2, username: 'rider', role: 'rider', name: 'Rider User' }
-};
+import authService from '../services/authService';
 
 const useAppStore = create(
   persist(
@@ -18,22 +14,79 @@ const useAppStore = create(
       closeSidebar: () => set({ isSidebarOpen: false }),
       openSidebar: () => set({ isSidebarOpen: true }),
 
-      // TODO: replace the login logic here, update the local user variables
-      login: (username) => {
-        const user = DUMMY_USERS[username];
-        if (user) {
-          set({
-            user,
-            isAuthenticated: true,
-            userRole: user.role
-          });
-          return { success: true, user };
+      // Login with email and password via backend
+      login: async (email, password) => {
+        try {
+          const result = await authService.login(email, password);
+
+          if (result.success) {
+            const user = result.user;
+            set({
+              user,
+              isAuthenticated: true,
+              userRole: user.role.toLowerCase()
+            });
+            return { success: true, user };
+          } else {
+            return { success: false, error: result.error };
+          }
+        } catch (error) {
+          return { success: false, error: 'Login failed. Please try again.' };
         }
-        return { success: false, error: 'Invalid username' };
       },
 
-      setUser: (user) => set({ user, isAuthenticated: !!user, userRole: user?.role || null }),
-      logout: () => set({ user: null, isAuthenticated: false, userRole: null }),
+      // Register new user
+      register: async (userData) => {
+        try {
+          const result = await authService.register(userData);
+          return result;
+        } catch (error) {
+          return { success: false, error: 'Registration failed. Please try again.' };
+        }
+      },
+
+      // Initialize authentication on app start
+      initializeAuth: async () => {
+        try {
+          const result = await authService.initializeAuth();
+
+          if (result.authenticated && result.user) {
+            set({
+              user: result.user,
+              isAuthenticated: true,
+              userRole: result.user.role.toLowerCase()
+            });
+          } else {
+            set({
+              user: null,
+              isAuthenticated: false,
+              userRole: null
+            });
+          }
+
+          return result;
+        } catch (error) {
+          set({
+            user: null,
+            isAuthenticated: false,
+            userRole: null
+          });
+          return { success: false, authenticated: false };
+        }
+      },
+
+      setUser: (user) => set({ user, isAuthenticated: !!user, userRole: user?.role?.toLowerCase() || null }),
+
+      logout: async () => {
+        try {
+          await authService.logout();
+        } catch (error) {
+          console.error('Logout error:', error);
+        } finally {
+          // Always clear local state regardless of server response
+          set({ user: null, isAuthenticated: false, userRole: null });
+        }
+      },
     }),
     {
       name: 'app-store',
