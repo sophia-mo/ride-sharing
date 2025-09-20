@@ -3,16 +3,7 @@
  * Handles communication with the Spring Security backend
  */
 
-// Environment-based API URL configuration
-const getApiBaseUrl = () => {
-    const environment = process.env.REACT_APP_ENVIRONMENT || process.env.NODE_ENV;
-    if (environment === 'development') {
-        return "http://localhost:8080/api";
-    }
-    return "https://gof-api.onrender.com/api";
-};
-
-const API_BASE_URL = getApiBaseUrl();
+import { API_ENDPOINTS } from '../config/api';
 
 class AuthService {
   /**
@@ -23,7 +14,7 @@ class AuthService {
    */
   async login(email, password) {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      const response = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -67,7 +58,7 @@ class AuthService {
     try {
       const { name, email, password, role } = userData;
 
-      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      const response = await fetch(API_ENDPOINTS.AUTH.REGISTER, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -110,7 +101,7 @@ class AuthService {
    */
   async logout() {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/logout`, {
+      const response = await fetch(API_ENDPOINTS.AUTH.LOGOUT, {
         method: 'POST',
         credentials: 'include'
       });
@@ -136,7 +127,7 @@ class AuthService {
    */
   async getCurrentUser() {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/user`, {
+      const response = await fetch(API_ENDPOINTS.AUTH.USER, {
         method: 'GET',
         credentials: 'include'
       });
@@ -169,7 +160,7 @@ class AuthService {
    */
   async checkAuthStatus() {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/status`, {
+      const response = await fetch(API_ENDPOINTS.AUTH.STATUS, {
         method: 'GET',
         credentials: 'include'
       });

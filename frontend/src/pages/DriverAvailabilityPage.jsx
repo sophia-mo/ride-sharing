@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react';
 import { BiTrash, BiPlus } from 'react-icons/bi';
 import useAppStore from '../store/useAppStore';
+import { API_ENDPOINTS } from '../config/api';
 
 const DriverAvailabilityPage = () => {
   const { user } = useAppStore();
@@ -28,17 +29,7 @@ const DriverAvailabilityPage = () => {
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-  // Environment-based API URL configuration
-  const getApiBaseUrl = () => {
-    const environment = process.env.REACT_APP_ENVIRONMENT || process.env.NODE_ENV;
-    if (environment === 'development') {
-      return "http://localhost:8080/api";
-    }
-    return "https://gof-api.onrender.com/api";
-  };
-
-  const API_BASE_URL = getApiBaseUrl();
-  const API_BASE = `${API_BASE_URL}/driver-availability`;
+  const API_BASE = API_ENDPOINTS.DRIVER.AVAILABILITY;
 
   const showMessage = (type, text) => {
     setMessage({ type, text });

@@ -11,6 +11,7 @@ import {
   Spinner,
   Portal,
 } from '@chakra-ui/react';
+import { API_ENDPOINTS } from '../config/api';
 
 // Simple custom popup component
 const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
@@ -87,7 +88,7 @@ const RiderRequestRidePage = () => {
   // Fetch ride history from API
   const fetchRideHistory = async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/rides?action=history&riderId=${riderId}`);
+      const response = await fetch(API_ENDPOINTS.RIDES.HISTORY(riderId));
       const data = await response.json();
 
       if (data.success) {
@@ -111,7 +112,7 @@ const RiderRequestRidePage = () => {
   // Get fare estimate from API
   const getFareEstimate = async (pickup, destination) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/rides?action=fare-estimate&pickup=${pickup}&destination=${destination}`);
+      const response = await fetch(API_ENDPOINTS.RIDES.FARE_ESTIMATE(pickup, destination));
       const data = await response.json();
 
       if (data.success) {
@@ -182,7 +183,7 @@ const RiderRequestRidePage = () => {
         requestParams.scheduledTime = scheduledDateTime;
       }
 
-      const response = await fetch('http://localhost:8080/api/rides?action=request', {
+      const response = await fetch(API_ENDPOINTS.RIDES.REQUEST, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
