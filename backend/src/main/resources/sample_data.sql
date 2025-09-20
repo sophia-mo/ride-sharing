@@ -1,4 +1,4 @@
--- Sample data for testing
+-- Sample data is only used in Part1 and will not be used after login function is implemented
 -- Insert sample users
 INSERT INTO app_user (id, name, email, password, role) VALUES
 ('driver_001', 'John Driver', 'john.driver@example.com', 'password123', 'DRIVER'),
