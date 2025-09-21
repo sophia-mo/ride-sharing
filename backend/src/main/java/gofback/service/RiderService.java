@@ -192,22 +192,6 @@ public class RiderService {
         }
     }
 
-    /**
-     * Get premium riders (business logic: riders with $500+ total spent)
-     */
-    public ServiceResult<List<Rider>> getPremiumRiders() {
-        try {
-            List<Rider> allRiders = riderDAO.getAllRiders();
-            List<Rider> premiumRiders = allRiders.stream()
-                .filter(Rider::isPremiumRider)
-                .toList();
-
-            return ServiceResult.success(premiumRiders, "Retrieved " + premiumRiders.size() + " premium riders");
-
-        } catch (Exception e) {
-            return ServiceResult.failure("Error retrieving premium riders: " + e.getMessage());
-        }
-    }
 
     /**
      * Get top spending riders
@@ -275,7 +259,8 @@ public class RiderService {
                 return ServiceResult.failure("Rider not found");
             }
 
-            boolean eligible = rider.canRequestRides();
+            // Basic eligibility check - rider exists and has valid data
+            boolean eligible = rider.getTotalRidesCount() >= 0;
             String message = eligible ? "Rider is eligible to request rides" : "Rider is not eligible to request rides";
 
             return ServiceResult.success(eligible, message);

@@ -54,7 +54,6 @@ public class RiderServlet extends HttpServlet {
      * - /api/riders?action=history&riderId=xxx : Get rider with ride history
      * - /api/riders?action=all : Get all riders (admin)
      * - /api/riders?action=frequent : Get frequent riders
-     * - /api/riders?action=premium : Get premium riders
      * - /api/riders?action=top&limit=10 : Get top spending riders
      * - /api/riders?action=eligibility&riderId=xxx : Check rider eligibility
      */
@@ -85,9 +84,6 @@ public class RiderServlet extends HttpServlet {
                     break;
                 case "frequent":
                     handleGetFrequentRiders(request, response);
-                    break;
-                case "premium":
-                    handleGetPremiumRiders(request, response);
                     break;
                 case "top":
                     handleGetTopSpendingRiders(request, response);
@@ -217,20 +213,6 @@ public class RiderServlet extends HttpServlet {
         }
     }
 
-    /**
-     * Get premium riders
-     */
-    private void handleGetPremiumRiders(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-
-        ServiceResult<List<Rider>> result = riderService.getPremiumRiders();
-
-        if (result.isSuccess()) {
-            sendSuccessResponse(response, 200, result.getData(), result.getMessage());
-        } else {
-            sendErrorResponse(response, 500, result.getMessage());
-        }
-    }
 
     /**
      * Get top spending riders
@@ -416,19 +398,14 @@ public class RiderServlet extends HttpServlet {
             return String.format(
                 "{\"id\":\"%s\",\"name\":\"%s\",\"email\":\"%s\"," +
                 "\"totalRidesCount\":%d,\"totalSpent\":%.2f,\"formattedTotalSpent\":\"%s\"," +
-                "\"riderStatus\":\"%s\",\"isActive\":%b,\"isFrequentRider\":%b,\"isPremiumRider\":%b," +
-                "\"discountRate\":%.2f}",
+                "\"riderStatus\":\"%s\"}",
                 escapeJson(rider.getId()),
                 escapeJson(rider.getName()),
                 escapeJson(rider.getEmail()),
                 rider.getTotalRidesCount(),
                 rider.getTotalSpent(),
                 escapeJson(rider.getFormattedTotalSpent()),
-                escapeJson(rider.getRiderStatus()),
-                rider.isActive(),
-                rider.isFrequentRider(),
-                rider.isPremiumRider(),
-                rider.getDiscountRate()
+                escapeJson(rider.getRiderStatus())
             );
         } else if (obj instanceof RiderService.RiderWithHistory) {
             RiderService.RiderWithHistory rwh = (RiderService.RiderWithHistory) obj;

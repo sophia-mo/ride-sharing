@@ -5,7 +5,6 @@ import gofback.jdbc.Connector;
 
 import java.math.BigDecimal;
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -345,10 +344,6 @@ public class RiderDataMapper {
         int totalRides = rs.getInt("total_rides");
         BigDecimal totalSpent = rs.getBigDecimal("total_spent");
 
-        // Use current time as registered_at since we don't track this yet
-        // In a full implementation, you'd add a registered_at column to app_user
-        LocalDateTime registeredAt = LocalDateTime.now().minusDays(totalRides * 7); // Estimate
-
-        return new Rider(id, name, email, registeredAt, totalRides, totalSpent, true);
+        return new Rider(id, name, email, totalRides, totalSpent);
     }
 }
