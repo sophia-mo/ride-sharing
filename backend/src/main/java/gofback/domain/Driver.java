@@ -3,19 +3,14 @@ package gofback.domain;
 /**
  * Rich Domain Object representing a Driver with business behavior.
 */
-public class Driver {
-    private String userId;
-    private String name;
-    private String email;
+public class Driver extends User {
     private String licenseNumber;
     private String vehicleInfo;
     private double rating;
 
     // Constructor for new driver registration
-    public Driver(String userId, String name, String email, String licenseNumber, String vehicleInfo) {
-        this.userId = userId;
-        this.name = name;
-        this.email = email;
+    public Driver(String userId, String name, String email, String password, String licenseNumber, String vehicleInfo) {
+        super(userId, name, email, password, "driver");
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = 0.0; // New drivers start with no rating
@@ -24,10 +19,8 @@ public class Driver {
     }
 
     // Constructor for new driver (backward compatibility)
-    public Driver(String userId, String licenseNumber, String vehicleInfo) {
-        this.userId = userId;
-        this.name = "";
-        this.email = "";
+    public Driver(String userId, String password, String licenseNumber, String vehicleInfo) {
+        super(userId, "", "", password, "driver");
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = 0.0; // New drivers start with no rating
@@ -36,10 +29,8 @@ public class Driver {
     }
 
     // Constructor for existing driver (from database)
-    public Driver(String userId, String name, String email, String licenseNumber, String vehicleInfo, double rating) {
-        this.userId = userId;
-        this.name = name;
-        this.email = email;
+    public Driver(String userId, String name, String email, String password, String licenseNumber, String vehicleInfo, double rating) {
+        super(userId, name, email, password, "driver");
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = rating;
@@ -48,10 +39,8 @@ public class Driver {
     }
 
     // Constructor for existing driver (backward compatibility)
-    public Driver(String userId, String licenseNumber, String vehicleInfo, double rating) {
-        this.userId = userId;
-        this.name = "";
-        this.email = "";
+    public Driver(String userId, String password, String licenseNumber, String vehicleInfo, double rating) {
+        super(userId, "", "", password, "driver");
         this.licenseNumber = licenseNumber;
         this.vehicleInfo = vehicleInfo;
         this.rating = rating;
@@ -63,30 +52,12 @@ public class Driver {
      * Business logic: Validate driver data
      */
     private void validateDriver() {
-        if (userId == null || userId.trim().isEmpty()) {
-            throw new IllegalArgumentException("User ID cannot be null or empty");
-        }
-        if (name != null && !name.trim().isEmpty()) {
-            // Name validation only if provided
-        }
-        if (email != null && !email.trim().isEmpty()) {
-            if (!isValidEmail(email)) {
-                throw new IllegalArgumentException("Invalid email format");
-            }
-        }
         if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
             throw new IllegalArgumentException("License number cannot be null or empty");
         }
         if (rating < 0.0 || rating > 5.0) {
             throw new IllegalArgumentException("Rating must be between 0.0 and 5.0");
         }
-    }
-
-    /**
-     * Business logic: Check if email format is valid
-     */
-    private boolean isValidEmail(String email) {
-        return email.contains("@") && email.contains(".");
     }
 
     /**
@@ -121,15 +92,7 @@ public class Driver {
 
     // Getters
     public String getUserId() {
-        return userId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getEmail() {
-        return email;
+        return getId();
     }
 
     public String getLicenseNumber() {
@@ -142,22 +105,6 @@ public class Driver {
 
     public double getRating() {
         return rating;
-    }
-
-    // Setters with validation
-    public void setName(String name) {
-        if (name != null && !name.trim().isEmpty()) {
-            this.name = name.trim();
-        }
-    }
-
-    public void setEmail(String email) {
-        if (email != null && !email.trim().isEmpty()) {
-            if (!isValidEmail(email)) {
-                throw new IllegalArgumentException("Invalid email format");
-            }
-            this.email = email.trim();
-        }
     }
 
     public void setLicenseNumber(String licenseNumber) {
@@ -173,20 +120,7 @@ public class Driver {
 
     @Override
     public String toString() {
-        return String.format("Driver{userId=%s, license=%s, rating=%.1f}", 
-                           userId, licenseNumber, rating);
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-        Driver driver = (Driver) obj;
-        return userId.equals(driver.userId);
-    }
-
-    @Override
-    public int hashCode() {
-        return userId.hashCode();
+        return String.format("Driver{userId=%s, license=%s, rating=%.1f}",
+                           getId(), licenseNumber, rating);
     }
 }

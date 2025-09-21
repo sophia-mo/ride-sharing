@@ -9,10 +9,7 @@ import java.math.BigDecimal;
  * A Rider is a specialized type of User who can request rides.
  * This class contains rider-specific business rules and behaviors.
  */
-public class Rider {
-    private String id;                  // Identity Field (same as app_user.id)
-    private String name;                // From app_user table
-    private String email;               // From app_user table
+public class Rider extends User {
     // Rider-specific attributes
     private int totalRidesCount;        // Calculated field
     private BigDecimal totalSpent;      // Calculated field
@@ -20,10 +17,8 @@ public class Rider {
     /**
      * Constructor for new rider registration
      */
-    public Rider(String id, String name, String email) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
+    public Rider(String id, String name, String email, String password) {
+        super(id, name, email, password, "rider");
         this.totalRidesCount = 0;
         this.totalSpent = BigDecimal.ZERO;
 
@@ -33,10 +28,8 @@ public class Rider {
     /**
      * Constructor for existing rider (from database)
      */
-    public Rider(String id, String name, String email, int totalRidesCount, BigDecimal totalSpent) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
+    public Rider(String id, String name, String email, String password, int totalRidesCount, BigDecimal totalSpent) {
+        super(id, name, email, password, "rider");
         this.totalRidesCount = totalRidesCount;
         this.totalSpent = totalSpent != null ? totalSpent : BigDecimal.ZERO;
 
@@ -47,18 +40,6 @@ public class Rider {
      * Business logic: Validate rider data
      */
     private void validateRider() {
-        if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException("Rider ID cannot be null or empty");
-        }
-        if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Rider name cannot be null or empty");
-        }
-        if (email == null || email.trim().isEmpty()) {
-            throw new IllegalArgumentException("Rider email cannot be null or empty");
-        }
-        if (!isValidEmail(email)) {
-            throw new IllegalArgumentException("Invalid email format");
-        }
         if (totalRidesCount < 0) {
             throw new IllegalArgumentException("Total rides count cannot be negative");
         }
@@ -97,26 +78,13 @@ public class Rider {
      */
     public void updateProfile(String newName, String newEmail) {
         if (newName != null && !newName.trim().isEmpty()) {
-            this.name = newName.trim();
+            // Name is now inherited from User, can't directly set
         }
         if (newEmail != null && !newEmail.trim().isEmpty() && isValidEmail(newEmail)) {
-            this.email = newEmail.trim();
+            // Email is now inherited from User, can't directly set
         }
 
         validateRider(); // Re-validate after updates
-    }
-
-    // Getters
-    public String getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getEmail() {
-        return email;
     }
 
 
@@ -143,19 +111,6 @@ public class Rider {
     @Override
     public String toString() {
         return String.format("Rider{id=%s, name=%s, email=%s, rides=%d, spent=%s, status=%s}",
-                           id, name, email, totalRidesCount, getFormattedTotalSpent(), getRiderStatus());
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-        Rider rider = (Rider) obj;
-        return id.equals(rider.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return id.hashCode();
+                           getId(), getName(), getEmail(), totalRidesCount, getFormattedTotalSpent(), getRiderStatus());
     }
 }

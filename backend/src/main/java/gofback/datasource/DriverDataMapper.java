@@ -16,7 +16,7 @@ public class DriverDataMapper {
      * Creates entries in both app_user and driver tables
      */
     public boolean save(Driver driver) {
-        return saveDriverWithUserData(driver.getUserId(), "Driver User", "driver@example.com", "default_password", driver);
+        return saveDriverWithUserData(driver.getUserId(), driver.getName(), driver.getEmail(), driver.getPassword(), driver);
     }
 
     /**

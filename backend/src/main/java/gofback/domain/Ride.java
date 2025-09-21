@@ -208,7 +208,7 @@ public class Ride {
     }
 
     /**
-     * Business logic: Get estimated duration (simplified - could be more complex)
+     * Business logic: Get estimated duration
      */
     public int getEstimatedDurationMinutes() {
         // Simple business rule based on fare

@@ -58,7 +58,7 @@ public class RiderService {
             }
 
             // Create rider domain object (includes validation)
-            Rider rider = new Rider(riderId, name, email);
+            Rider rider = new Rider(riderId, name, email, "default_password");
 
             // Save to database
             boolean saved = riderDAO.save(rider);

@@ -231,11 +231,11 @@ public class AuthenticationServlet extends HttpServlet {
             // Create user record based on role using appropriate DAO
             if ("RIDER".equals(role)) {
                 // Create rider record (this creates both app_user and rider records)
-                Rider newRider = new Rider(userId, name.trim(), email.trim());
+                Rider newRider = new Rider(userId, name.trim(), email.trim(), hashedPassword);
                 userCreated = riderDAO.saveRiderWithUserData(userId, name.trim(), email.trim(), hashedPassword, newRider);
             } else if ("DRIVER".equals(role)) {
                 // Create driver record (this creates both app_user and driver records)
-                Driver newDriver = new Driver(userId, name.trim(), email.trim(), "PENDING", "PENDING");
+                Driver newDriver = new Driver(userId, name.trim(), email.trim(), hashedPassword, "PENDING", "PENDING");
                 userCreated = driverDAO.saveDriverWithUserData(userId, name.trim(), email.trim(), hashedPassword, newDriver);
             } else {
                 // For other roles, use UserDAO

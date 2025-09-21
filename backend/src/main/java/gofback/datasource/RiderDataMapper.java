@@ -22,7 +22,7 @@ public class RiderDataMapper {
      * Creates entries in both app_user and rider tables
      */
     public boolean save(Rider rider) {
-        return saveRiderWithUserData(rider.getId(), rider.getName(), rider.getEmail(), "default_password", rider);
+        return saveRiderWithUserData(rider.getId(), rider.getName(), rider.getEmail(), rider.getPassword(), rider);
     }
 
     /**
@@ -127,14 +127,14 @@ public class RiderDataMapper {
      */
     public Rider findById(String riderId) {
         String sql = """
-            SELECT u.id, u.name, u.email,
+            SELECT u.id, u.name, u.email, u.password,
                    COUNT(r.id) as total_rides,
                    COALESCE(SUM(r.fare_estimate), 0) as total_spent
             FROM app_user u
             INNER JOIN rider rd ON u.id = rd.id
             LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
             WHERE u.id = ? AND u.role = 'RIDER'
-            GROUP BY u.id, u.name, u.email
+            GROUP BY u.id, u.name, u.email, u.password
         """;
 
         try (Connection conn = Connector.getConnection();
@@ -159,14 +159,14 @@ public class RiderDataMapper {
      */
     public Rider findByEmail(String email) {
         String sql = """
-            SELECT u.id, u.name, u.email,
+            SELECT u.id, u.name, u.email, u.password,
                    COUNT(r.id) as total_rides,
                    COALESCE(SUM(r.fare_estimate), 0) as total_spent
             FROM app_user u
             INNER JOIN rider rd ON u.id = rd.id
             LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
             WHERE u.email = ? AND u.role = 'RIDER'
-            GROUP BY u.id, u.name, u.email
+            GROUP BY u.id, u.name, u.email, u.password
         """;
 
         try (Connection conn = Connector.getConnection();
@@ -191,14 +191,14 @@ public class RiderDataMapper {
      */
     public List<Rider> getAllRiders() {
         String sql = """
-            SELECT u.id, u.name, u.email,
+            SELECT u.id, u.name, u.email, u.password,
                    COUNT(r.id) as total_rides,
                    COALESCE(SUM(r.fare_estimate), 0) as total_spent
             FROM app_user u
             INNER JOIN rider rd ON u.id = rd.id
             LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
             WHERE u.role = 'RIDER'
-            GROUP BY u.id, u.name, u.email
+            GROUP BY u.id, u.name, u.email, u.password
             ORDER BY u.name ASC
         """;
 
@@ -224,14 +224,14 @@ public class RiderDataMapper {
      */
     public List<Rider> getRidersByMinimumRides(int minimumRides) {
         String sql = """
-            SELECT u.id, u.name, u.email,
+            SELECT u.id, u.name, u.email, u.password,
                    COUNT(r.id) as total_rides,
                    COALESCE(SUM(r.fare_estimate), 0) as total_spent
             FROM app_user u
             INNER JOIN rider rd ON u.id = rd.id
             LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
             WHERE u.role = 'RIDER'
-            GROUP BY u.id, u.name, u.email
+            GROUP BY u.id, u.name, u.email, u.password
             HAVING COUNT(r.id) >= ?
             ORDER BY COUNT(r.id) DESC
         """;
@@ -260,14 +260,14 @@ public class RiderDataMapper {
      */
     public List<Rider> getTopSpendingRiders(int limit) {
         String sql = """
-            SELECT u.id, u.name, u.email,
+            SELECT u.id, u.name, u.email, u.password,
                    COUNT(r.id) as total_rides,
                    COALESCE(SUM(r.fare_estimate), 0) as total_spent
             FROM app_user u
             INNER JOIN rider rd ON u.id = rd.id
             LEFT JOIN ride r ON rd.id = r.rider_id AND r.status = 'COMPLETED'
             WHERE u.role = 'RIDER'
-            GROUP BY u.id, u.name, u.email
+            GROUP BY u.id, u.name, u.email, u.password
             ORDER BY total_spent DESC
             LIMIT ?
         """;
@@ -341,9 +341,10 @@ public class RiderDataMapper {
         String id = rs.getString("id");
         String name = rs.getString("name");
         String email = rs.getString("email");
+        String password = rs.getString("password");
         int totalRides = rs.getInt("total_rides");
         BigDecimal totalSpent = rs.getBigDecimal("total_spent");
 
-        return new Rider(id, name, email, totalRides, totalSpent);
+        return new Rider(id, name, email, password, totalRides, totalSpent);
     }
 }
