@@ -2,7 +2,7 @@ package gofback.service;
 
 import java.util.List;
 
-import gofback.datasource.DriverAvailabilityDAO;
+import gofback.datasource.DriverAvailabilityDataMapper;
 import gofback.domain.DayOfWeek;
 import gofback.domain.DriverAvailability;
 import gofback.domain.TimeSlot;
@@ -12,14 +12,14 @@ import gofback.domain.TimeSlot;
  */
 public class DriverAvailabilityService {
     
-    private final DriverAvailabilityDAO availabilityDAO;
+    private final DriverAvailabilityDataMapper availabilityDAO;
     
     public DriverAvailabilityService() {
-        this.availabilityDAO = new DriverAvailabilityDAO();
+        this.availabilityDAO = new DriverAvailabilityDataMapper();
     }
     
     // Constructor for testing with mock DAO
-    public DriverAvailabilityService(DriverAvailabilityDAO availabilityDAO) {
+    public DriverAvailabilityService(DriverAvailabilityDataMapper availabilityDAO) {
         this.availabilityDAO = availabilityDAO;
     }
 
@@ -44,13 +44,22 @@ public class DriverAvailabilityService {
             // Create domain object (this validates business rules)
             DriverAvailability newAvailability = new DriverAvailability(driverId, day, timeSlot);
             
-            // Check for existing conflicting availability
+            // Check for existing overlapping availability and merge if found
             List<DriverAvailability> existingAvailabilities = availabilityDAO.getAvailabilitiesByDriverId(driverId);
             for (DriverAvailability existing : existingAvailabilities) {
                 if (existing.conflictsWith(newAvailability)) {
-                    return ServiceResult.failure(String.format(
-                        "Conflict with existing availability: %s on %s", 
-                        existing.getTimeSlot(), existing.getDayOfWeek()));
+                    // Merge overlapping time slots
+                    TimeSlot mergedTimeSlot = existing.getTimeSlot().mergeWith(newAvailability.getTimeSlot());
+                    existing.updateTimeSlot(mergedTimeSlot);
+
+                    // Update the existing availability in database
+                    boolean updated = availabilityDAO.updateAvailability(existing);
+                    if (updated) {
+                        return ServiceResult.success(existing,
+                            String.format("Merged with existing availability. New time: %s", mergedTimeSlot));
+                    } else {
+                        return ServiceResult.failure("Failed to update merged availability in database");
+                    }
                 }
             }
             

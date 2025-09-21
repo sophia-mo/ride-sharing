@@ -44,9 +44,7 @@ public class DriverAvailability {
         if (timeSlot == null) {
             throw new IllegalArgumentException("Time slot cannot be null");
         }
-        if (!timeSlot.isValidBusinessHours()) {
-            throw new IllegalArgumentException("Availability must be within business hours (6:00 AM - 11:00 PM)");
-        }
+        // Business hours validation removed - allow 24/7 availability
     }
 
     /**
@@ -119,9 +117,7 @@ public class DriverAvailability {
         if (newTimeSlot == null) {
             throw new IllegalArgumentException("Time slot cannot be null");
         }
-        if (!newTimeSlot.isValidBusinessHours()) {
-            throw new IllegalArgumentException("Time slot must be within business hours");
-        }
+        // Business hours validation removed - allow 24/7 availability
         this.timeSlot = newTimeSlot;
     }
 

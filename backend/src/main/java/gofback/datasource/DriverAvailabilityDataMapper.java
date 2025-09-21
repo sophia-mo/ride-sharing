@@ -11,16 +11,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for DriverAvailability.
+ * Data Mapper for DriverAvailability.
  * Part 1B - Simple data source layer (not Data Mapper pattern yet)
  */
-public class DriverAvailabilityDAO {
+public class DriverAvailabilityDataMapper {
 
     /**
      * Save driver availability to database
      */
     public boolean saveAvailability(DriverAvailability availability) {
-        String sql = "INSERT INTO DriverAvailability (id, dayOfWeek, startTime, endTime, driverId) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO driver_availability (id, day_of_week, start_time, end_time, driver_id) VALUES (?, ?, ?, ?, ?)";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -45,7 +45,7 @@ public class DriverAvailabilityDAO {
      */
     public List<DriverAvailability> getAvailabilitiesByDriverId(String driverId) {
         List<DriverAvailability> availabilities = new ArrayList<>();
-        String sql = "SELECT id, dayOfWeek, startTime, endTime, driverId FROM DriverAvailability WHERE driverId = ?";
+        String sql = "SELECT id, day_of_week, start_time, end_time, driver_id FROM driver_availability WHERE driver_id = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -56,10 +56,10 @@ public class DriverAvailabilityDAO {
             while (rs.next()) {
                 try {
                     String id = rs.getString("id");
-                    DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("dayOfWeek"));
+                    DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("day_of_week"));
                     
-                    Time startTime = rs.getTime("startTime");
-                    Time endTime = rs.getTime("endTime");
+                    Time startTime = rs.getTime("start_time");
+                    Time endTime = rs.getTime("end_time");
                     TimeSlot timeSlot = new TimeSlot(startTime.toLocalTime(), endTime.toLocalTime());
                     
                     DriverAvailability availability = new DriverAvailability(id, driverId, dayOfWeek, timeSlot);
@@ -81,7 +81,7 @@ public class DriverAvailabilityDAO {
      * Update existing availability
      */
     public boolean updateAvailability(DriverAvailability availability) {
-        String sql = "UPDATE DriverAvailability SET dayOfWeek = ?, startTime = ?, endTime = ? WHERE id = ?";
+        String sql = "UPDATE driver_availability SET day_of_week = ?, start_time = ?, end_time = ? WHERE id = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -104,7 +104,7 @@ public class DriverAvailabilityDAO {
      * Delete availability by ID
      */
     public boolean deleteAvailability(String availabilityId) {
-        String sql = "DELETE FROM DriverAvailability WHERE id = ?";
+        String sql = "DELETE FROM driver_availability WHERE id = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -123,7 +123,7 @@ public class DriverAvailabilityDAO {
      * Delete all availabilities for a driver
      */
     public boolean deleteAllAvailabilitiesForDriver(String driverId) {
-        String sql = "DELETE FROM DriverAvailability WHERE driverId = ?";
+        String sql = "DELETE FROM driver_availability WHERE driver_id = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -142,7 +142,7 @@ public class DriverAvailabilityDAO {
      * Check if driver has availability for a specific day
      */
     public boolean hasAvailabilityForDay(String driverId, DayOfWeek dayOfWeek) {
-        String sql = "SELECT COUNT(*) FROM DriverAvailability WHERE driverId = ? AND dayOfWeek = ?";
+        String sql = "SELECT COUNT(*) FROM driver_availability WHERE driver_id = ? AND day_of_week = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -166,7 +166,7 @@ public class DriverAvailabilityDAO {
      * Get availability by ID
      */
     public DriverAvailability getAvailabilityById(String id) {
-        String sql = "SELECT id, dayOfWeek, startTime, endTime, driverId FROM DriverAvailability WHERE id = ?";
+        String sql = "SELECT id, day_of_week, start_time, end_time, driver_id FROM driver_availability WHERE id = ?";
         
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -175,11 +175,11 @@ public class DriverAvailabilityDAO {
             ResultSet rs = stmt.executeQuery();
             
             if (rs.next()) {
-                String driverId = rs.getString("driverId");
-                DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("dayOfWeek"));
+                String driverId = rs.getString("driver_id");
+                DayOfWeek dayOfWeek = DayOfWeek.fromString(rs.getString("day_of_week"));
                 
-                Time startTime = rs.getTime("startTime");
-                Time endTime = rs.getTime("endTime");
+                Time startTime = rs.getTime("start_time");
+                Time endTime = rs.getTime("end_time");
                 TimeSlot timeSlot = new TimeSlot(startTime.toLocalTime(), endTime.toLocalTime());
                 
                 return new DriverAvailability(id, driverId, dayOfWeek, timeSlot);
