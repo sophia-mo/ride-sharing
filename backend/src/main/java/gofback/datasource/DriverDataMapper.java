@@ -20,6 +20,95 @@ public class DriverDataMapper {
     }
 
     /**
+     * Find driver by ID
+     */
+    public Driver findById(String driverId) {
+        String sql = """
+            SELECT u.id, u.name, u.email, u.password
+            FROM app_user u
+            INNER JOIN driver d ON u.id = d.id
+            WHERE u.id = ? AND u.role = 'DRIVER'
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, driverId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return mapResultSetToDriver(rs);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error finding driver by ID: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Find driver by email
+     */
+    public Driver findByEmail(String email) {
+        String sql = """
+            SELECT u.id, u.name, u.email, u.password
+            FROM app_user u
+            INNER JOIN driver d ON u.id = d.id
+            WHERE u.email = ? AND u.role = 'DRIVER'
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, email);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return mapResultSetToDriver(rs);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error finding driver by email: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Check if driver exists
+     */
+    public boolean exists(String driverId) {
+        String sql = """
+            SELECT 1 FROM driver WHERE id = ?
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, driverId);
+            ResultSet rs = stmt.executeQuery();
+            return rs.next();
+
+        } catch (SQLException e) {
+            System.err.println("Error checking driver existence: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Data Mapper: Map ResultSet to Driver object
+     */
+    private Driver mapResultSetToDriver(ResultSet rs) throws SQLException {
+        String id = rs.getString("id");
+        String name = rs.getString("name");
+        String email = rs.getString("email");
+        String password = rs.getString("password");
+
+        return new Driver(id, name, email, password);
+    }
+
+    /**
      * Save a new driver to the database with complete user data
      * Creates entries in app_user, driver, and wallet tables
      */
