@@ -168,6 +168,9 @@ public class AuthenticationServlet extends HttpServlet {
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                                SecurityContextHolder.getContext());
 
+            // Set cookie attributes for cross-domain support
+            configureCookieForCrossDomain(response, session);
+
             // Get user details from the authenticated result
             UserDetailServiceImpl.CustomUserPrincipal userPrincipal =
                 (UserDetailServiceImpl.CustomUserPrincipal) authResult.getPrincipal();
@@ -327,6 +330,31 @@ public class AuthenticationServlet extends HttpServlet {
 
         } catch (Exception e) {
             sendErrorResponse(response, 500, "Failed to get status: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Configure cookie settings for cross-domain support
+     */
+    private void configureCookieForCrossDomain(HttpServletResponse response, HttpSession session) {
+        // Check if we're in production environment
+        String environment = System.getenv("ENVIRONMENT");
+        boolean isProduction = "PRODUCTION".equals(environment);
+
+        if (isProduction) {
+            // Production: Set Secure flag for HTTPS
+            String cookieValue = String.format(
+                "JSESSIONID=%s; Path=/; HttpOnly; SameSite=None; Secure",
+                session.getId()
+            );
+            response.setHeader("Set-Cookie", cookieValue);
+        } else {
+            // Development: Don't set Secure flag for HTTP
+            String cookieValue = String.format(
+                "JSESSIONID=%s; Path=/; HttpOnly; SameSite=Lax",
+                session.getId()
+            );
+            response.setHeader("Set-Cookie", cookieValue);
         }
     }
 
