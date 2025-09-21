@@ -339,7 +339,7 @@ public class AuthenticationServlet extends HttpServlet {
     private void configureCookieForCrossDomain(HttpServletResponse response, HttpSession session) {
         // Check if we're in production environment
         String environment = System.getenv("ENVIRONMENT");
-        boolean isProduction = "PRODUCTION".toLowerCase().equals(environment.toLowerCase());
+        boolean isProduction = "PRODUCTION".equals(environment);
 
         if (isProduction) {
             // Production: Set Secure flag for HTTPS
