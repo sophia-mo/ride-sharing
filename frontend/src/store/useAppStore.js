@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import {create} from 'zustand';
+import {persist} from 'zustand/middleware';
 import authService from '../services/authService';
 
 const useAppStore = create(
@@ -38,8 +38,7 @@ const useAppStore = create(
       // Register new user
       register: async (userData) => {
         try {
-          const result = await authService.register(userData);
-          return result;
+          return await authService.register(userData);
         } catch (error) {
           return { success: false, error: 'Registration failed. Please try again.' };
         }
@@ -48,26 +47,49 @@ const useAppStore = create(
       // Initialize authentication on app start
       initializeAuth: async () => {
         try {
-          // Check sessionStorage directly for persisted auth data
+          // First check if we have sessionStorage data
           const stored = sessionStorage.getItem('app-store');
-          if (stored) {
-            const parsed = JSON.parse(stored);
-            if (parsed.state && parsed.state.user && parsed.state.isAuthenticated) {
-              // Trust the sessionStorage data completely
-              set({
-                user: parsed.state.user,
-                isAuthenticated: true,
-                userRole: parsed.state.user.role.toLowerCase()
-              });
-              return {
-                success: true,
-                authenticated: true,
-                user: parsed.state.user
-              };
+          if (!stored) {
+            // No persisted auth data found
+            set({
+              user: null,
+              isAuthenticated: false,
+              userRole: null
+            });
+            return { success: true, authenticated: false };
+          }
+
+          // Verify session with backend
+          const response = await fetch('http://localhost:8080/api/auth/status', {
+            method: 'GET',
+            credentials: 'include', // Include JSESSIONID cookie
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+
+            if (result.success && result.data && result.data.authenticated) {
+              // Session is valid, restore user data from sessionStorage
+              const parsed = JSON.parse(stored);
+              if (parsed.state && parsed.state.user) {
+                set({
+                  user: parsed.state.user,
+                  isAuthenticated: true,
+                  userRole: parsed.state.user.role.toLowerCase()
+                });
+                return {
+                  success: true,
+                  authenticated: true,
+                  user: parsed.state.user
+                };
+              }
             }
           }
 
-          // No persisted auth data found
+          // Session invalid or other error, clear auth state
           set({
             user: null,
             isAuthenticated: false,
