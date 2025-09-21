@@ -168,19 +168,10 @@ public class AuthenticationServlet extends HttpServlet {
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                                SecurityContextHolder.getContext());
 
-            // Debug logging for login
-            System.out.println("✅ Login successful:");
-            System.out.println("  - Session ID: " + session.getId());
-            System.out.println("  - Session new: " + session.isNew());
-            System.out.println("  - Max inactive interval: " + session.getMaxInactiveInterval());
-
             // Get user details from the authenticated result
             UserDetailServiceImpl.CustomUserPrincipal userPrincipal =
                 (UserDetailServiceImpl.CustomUserPrincipal) authResult.getPrincipal();
             User user = userPrincipal.getUser();
-
-            System.out.println("  - User email: " + user.getEmail());
-            System.out.println("  - User role: " + user.getRole());
 
             // Return success response with user info
             sendSuccessResponse(response, 200, createUserResponse(user), "Login successful");
@@ -316,19 +307,13 @@ public class AuthenticationServlet extends HttpServlet {
             throws IOException {
 
         try {
-            // Check if session exists and what's stored in it
+            // Check if session exists and restore context if needed
             HttpSession session = request.getSession(false);
-            System.out.println("🔍 Auth Status Check:");
-            System.out.println("  - Session ID: " + (session != null ? session.getId() : "none"));
-            System.out.println("  - Session exists: " + (session != null));
 
             if (session != null) {
                 Object storedContext = session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
-                System.out.println("  - Stored context in session: " + (storedContext != null));
-
                 if (storedContext != null) {
-                    System.out.println("  - Stored context type: " + storedContext.getClass().getSimpleName());
-                    // Try to manually restore context for debugging
+                    // Manually restore context for session-based auth
                     SecurityContextHolder.setContext((org.springframework.security.core.context.SecurityContext) storedContext);
                 }
             }
@@ -337,15 +322,10 @@ public class AuthenticationServlet extends HttpServlet {
             boolean isAuthenticated = auth != null && auth.isAuthenticated() &&
                                     !"anonymousUser".equals(auth.getPrincipal());
 
-            System.out.println("  - Auth object: " + (auth != null ? auth.getClass().getSimpleName() : "null"));
-            System.out.println("  - Principal: " + (auth != null ? auth.getPrincipal() : "null"));
-            System.out.println("  - Is Authenticated: " + isAuthenticated);
-
             String statusData = String.format("{\"authenticated\":%b}", isAuthenticated);
             sendRawSuccessResponse(response, 200, statusData, "Status retrieved");
 
         } catch (Exception e) {
-            System.err.println("❌ Auth status check failed: " + e.getMessage());
             sendErrorResponse(response, 500, "Failed to get status: " + e.getMessage());
         }
     }
