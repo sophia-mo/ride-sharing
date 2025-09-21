@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react';
 import { API_ENDPOINTS } from '../config/api';
 import useAppStore from '../store/useAppStore';
+import { authenticatedFetch } from '../utils/apiClient';
 
 // Simple custom popup component
 const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
@@ -89,9 +90,7 @@ const RiderRequestRidePage = () => {
   // Fetch ride history from API
   const fetchRideHistory = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.HISTORY(riderId), {
-        credentials: 'include'
-      });
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.HISTORY(riderId));
       const data = await response.json();
 
       if (data.success) {
@@ -115,9 +114,7 @@ const RiderRequestRidePage = () => {
   // Get fare estimate from API
   const getFareEstimate = async (pickup, destination) => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.FARE_ESTIMATE(pickup, destination), {
-        credentials: 'include'
-      });
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.FARE_ESTIMATE(pickup, destination));
       const data = await response.json();
 
       if (data.success) {
@@ -188,12 +185,11 @@ const RiderRequestRidePage = () => {
         requestParams.scheduledTime = scheduledDateTime;
       }
 
-      const response = await fetch(API_ENDPOINTS.RIDES.REQUEST, {
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.REQUEST, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        credentials: 'include',
         body: new URLSearchParams(requestParams)
       });
 

@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react';
 import { BiTrash, BiPlus } from 'react-icons/bi';
 import useAppStore from '../store/useAppStore';
+import { authenticatedFetch } from '../utils/apiClient';
 import { API_ENDPOINTS } from '../config/api';
 
 const DriverAvailabilityPage = () => {
@@ -64,12 +65,11 @@ const DriverAvailabilityPage = () => {
           endTime: newAvailability.endTime,
         });
 
-        const response = await fetch(API_BASE, {
+        const response = await authenticatedFetch(API_BASE, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
           },
-          credentials: 'include',
           body: formData,
         });
 
@@ -99,11 +99,10 @@ const DriverAvailabilityPage = () => {
     }
 
     try {
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_BASE}?availabilityId=${encodeURIComponent(id)}`,
         {
-          method: 'DELETE',
-          credentials: 'include'
+          method: 'DELETE'
         }
       );
       const result = await response.json();
@@ -123,11 +122,8 @@ const DriverAvailabilityPage = () => {
     const driverId = user?.id || 'driver_001';
 
     try {
-      const response = await fetch(
-        `${API_BASE}?driverId=${encodeURIComponent(driverId)}`,
-        {
-          credentials: 'include'
-        }
+      const response = await authenticatedFetch(
+        `${API_BASE}?driverId=${encodeURIComponent(driverId)}`
       );
       const result = await response.json();
 

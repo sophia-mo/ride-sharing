@@ -48,10 +48,10 @@ const useAppStore = create(
       // Initialize authentication on app start
       initializeAuth: async () => {
         try {
-          // First check if we have sessionStorage data
-          const stored = sessionStorage.getItem('app-store');
+          // Check if we have JWT token in localStorage
+          const token = localStorage.getItem('jwt_token');
 
-          if (!stored) {
+          if (!token) {
             set({
               user: null,
               isAuthenticated: false,
@@ -60,38 +60,29 @@ const useAppStore = create(
             return { success: true, authenticated: false };
           }
 
-          const parsed = JSON.parse(stored);
+          // Verify token with backend using authService
+          const statusResult = await authService.checkAuthStatus();
 
-          // Verify session with backend
-          const response = await fetch(API_ENDPOINTS.AUTH.STATUS, {
-            method: 'GET',
-            credentials: 'include', // Include JSESSIONID cookie
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
+          if (statusResult.authenticated) {
+            // Token is valid, get user data
+            const userResult = await authService.getCurrentUser();
 
-          if (response.ok) {
-            const result = await response.json();
-
-            if (result.success && result.data && result.data.authenticated) {
-              // Session is valid, restore user data from sessionStorage
-              if (parsed.state && parsed.state.user) {
-                set({
-                  user: parsed.state.user,
-                  isAuthenticated: true,
-                  userRole: parsed.state.user.role.toLowerCase()
-                });
-                return {
-                  success: true,
-                  authenticated: true,
-                  user: parsed.state.user
-                };
-              }
+            if (userResult.success && userResult.user) {
+              set({
+                user: userResult.user,
+                isAuthenticated: true,
+                userRole: userResult.user.role.toLowerCase()
+              });
+              return {
+                success: true,
+                authenticated: true,
+                user: userResult.user
+              };
             }
           }
 
-          // Session invalid or other error, clear auth state
+          // Token invalid or other error, clear auth state
+          localStorage.removeItem('jwt_token');
           set({
             user: null,
             isAuthenticated: false,
@@ -101,6 +92,7 @@ const useAppStore = create(
         } catch (error) {
           console.error('Auth initialization error:', error);
           // On any error, clear auth state
+          localStorage.removeItem('jwt_token');
           set({
             user: null,
             isAuthenticated: false,
@@ -127,14 +119,14 @@ const useAppStore = create(
       name: 'app-store',
       storage: {
         getItem: (name) => {
-          const value = sessionStorage.getItem(name);
+          const value = localStorage.getItem(name);
           return value ? JSON.parse(value) : null;
         },
         setItem: (name, value) => {
-          sessionStorage.setItem(name, JSON.stringify(value));
+          localStorage.setItem(name, JSON.stringify(value));
         },
         removeItem: (name) => {
-          sessionStorage.removeItem(name);
+          localStorage.removeItem(name);
         },
       },
       partialize: (state) => ({

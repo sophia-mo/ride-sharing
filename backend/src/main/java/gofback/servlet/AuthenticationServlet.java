@@ -7,6 +7,7 @@ import gofback.domain.User;
 import gofback.domain.Rider;
 import gofback.domain.Driver;
 import gofback.security.UserDetailServiceImpl;
+import gofback.security.JwtUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -160,24 +161,16 @@ public class AuthenticationServlet extends HttpServlet {
             // Authenticate using Spring Security's AuthenticationManager
             Authentication authResult = authenticationManager.authenticate(authRequest);
 
-            // Set authenticated result in security context
-            SecurityContextHolder.getContext().setAuthentication(authResult);
-
-            // Store security context in session
-            HttpSession session = request.getSession(true);
-            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                               SecurityContextHolder.getContext());
-
-            // Set cookie attributes for cross-domain support
-            configureCookieForCrossDomain(response, session);
-
             // Get user details from the authenticated result
             UserDetailServiceImpl.CustomUserPrincipal userPrincipal =
                 (UserDetailServiceImpl.CustomUserPrincipal) authResult.getPrincipal();
             User user = userPrincipal.getUser();
 
-            // Return success response with user info
-            sendSuccessResponse(response, 200, createUserResponse(user), "Login successful");
+            // Generate JWT token
+            String token = JwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole());
+
+            // Return success response with user info and JWT token
+            sendSuccessResponseWithToken(response, 200, createUserResponse(user), token, "Login successful");
 
         } catch (Exception e) {
             // Authentication failed - this covers invalid credentials and other auth errors
@@ -254,20 +247,14 @@ public class AuthenticationServlet extends HttpServlet {
 
     /**
      * Handle user logout
+     * Note: With JWT, logout is mainly handled client-side by removing the token
      */
     private void handleLogout(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
 
         try {
-            // Clear security context
-            SecurityContextHolder.clearContext();
-
-            // Invalidate session
-            HttpSession session = request.getSession(false);
-            if (session != null) {
-                session.invalidate();
-            }
-
+            // For JWT-based authentication, logout is primarily client-side
+            // We could implement token blacklisting here if needed for enhanced security
             sendSuccessResponse(response, 200, null, "Logout successful");
 
         } catch (Exception e) {
@@ -282,15 +269,23 @@ public class AuthenticationServlet extends HttpServlet {
             throws IOException {
 
         try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            // Extract JWT token from Authorization header
+            String token = JwtUtil.extractTokenFromRequest(request);
 
-            if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-                sendErrorResponse(response, 401, "Not authenticated");
+            if (token == null) {
+                sendErrorResponse(response, 401, "Authentication required - JWT token missing");
                 return;
             }
 
-            String email = auth.getName();
-            User user = userDAO.findByEmail(email);
+            // Validate JWT token
+            if (!JwtUtil.validateToken(token)) {
+                sendErrorResponse(response, 401, "Authentication required - Invalid JWT token");
+                return;
+            }
+
+            // Extract user ID from JWT token
+            String userId = JwtUtil.extractUserId(token);
+            User user = userDAO.findById(userId);
 
             if (user != null) {
                 sendSuccessResponse(response, 200, createUserResponse(user), "User retrieved successfully");
@@ -310,20 +305,13 @@ public class AuthenticationServlet extends HttpServlet {
             throws IOException {
 
         try {
-            // Check if session exists and restore context if needed
-            HttpSession session = request.getSession(false);
+            // Extract JWT token from request
+            String token = JwtUtil.extractTokenFromRequest(request);
+            boolean isAuthenticated = false;
 
-            if (session != null) {
-                Object storedContext = session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
-                if (storedContext != null) {
-                    // Manually restore context for session-based auth
-                    SecurityContextHolder.setContext((org.springframework.security.core.context.SecurityContext) storedContext);
-                }
+            if (token != null && JwtUtil.validateToken(token)) {
+                isAuthenticated = true;
             }
-
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            boolean isAuthenticated = auth != null && auth.isAuthenticated() &&
-                                    !"anonymousUser".equals(auth.getPrincipal());
 
             String statusData = String.format("{\"authenticated\":%b}", isAuthenticated);
             sendRawSuccessResponse(response, 200, statusData, "Status retrieved");
@@ -334,28 +322,24 @@ public class AuthenticationServlet extends HttpServlet {
     }
 
     /**
-     * Configure cookie settings for cross-domain support
+     * Send success response with JWT token
      */
-    private void configureCookieForCrossDomain(HttpServletResponse response, HttpSession session) {
-        // Check if we're in production environment
-        String environment = System.getenv("ENVIRONMENT");
-        boolean isProduction = "PRODUCTION".equals(environment);
+    private void sendSuccessResponseWithToken(HttpServletResponse response, int status, String data, String token, String message)
+            throws IOException {
+        response.setStatus(status);
+        PrintWriter out = response.getWriter();
 
-        if (isProduction) {
-            // Production: Set Secure flag for HTTPS
-            String cookieValue = String.format(
-                "JSESSIONID=%s; Path=/; HttpOnly; SameSite=None; Secure",
-                session.getId()
-            );
-            response.setHeader("Set-Cookie", cookieValue);
-        } else {
-            // Development: Don't set Secure flag for HTTP
-            String cookieValue = String.format(
-                "JSESSIONID=%s; Path=/; HttpOnly; SameSite=Lax",
-                session.getId()
-            );
-            response.setHeader("Set-Cookie", cookieValue);
+        out.print("{");
+        out.print("\"success\": true,");
+        out.print("\"message\": \"" + escapeJson(message) + "\",");
+        out.print("\"token\": \"" + escapeJson(token) + "\"");
+
+        if (data != null) {
+            out.print(",\"data\": " + data);
         }
+
+        out.print("}");
+        out.flush();
     }
 
     /**
