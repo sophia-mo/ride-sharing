@@ -89,7 +89,9 @@ const RiderRequestRidePage = () => {
   // Fetch ride history from API
   const fetchRideHistory = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.HISTORY(riderId));
+      const response = await fetch(API_ENDPOINTS.RIDES.HISTORY(riderId), {
+        credentials: 'include'
+      });
       const data = await response.json();
 
       if (data.success) {
@@ -113,7 +115,9 @@ const RiderRequestRidePage = () => {
   // Get fare estimate from API
   const getFareEstimate = async (pickup, destination) => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.FARE_ESTIMATE(pickup, destination));
+      const response = await fetch(API_ENDPOINTS.RIDES.FARE_ESTIMATE(pickup, destination), {
+        credentials: 'include'
+      });
       const data = await response.json();
 
       if (data.success) {
@@ -189,6 +193,7 @@ const RiderRequestRidePage = () => {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
+        credentials: 'include',
         body: new URLSearchParams(requestParams)
       });
 

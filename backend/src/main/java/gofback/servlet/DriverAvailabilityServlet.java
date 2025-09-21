@@ -7,11 +7,17 @@ import java.util.List;
 import gofback.domain.DriverAvailability;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
+import gofback.security.UserDetailServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 /**
  * Servlet for handling Driver Availability operations.
@@ -26,6 +32,48 @@ public class DriverAvailabilityServlet extends HttpServlet {
     public void init() throws ServletException {
         super.init();
         this.availabilityService = new DriverAvailabilityService();
+    }
+
+    /**
+     * Check if user is authenticated and has DRIVER role
+     * @param request HTTP request
+     * @param response HTTP response
+     * @return true if authenticated DRIVER, false otherwise
+     */
+    private boolean checkDriverAuthentication(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        // Get session and security context
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            sendErrorResponse(response, 401, "Authentication required");
+            return false;
+        }
+
+        SecurityContext securityContext = (SecurityContext) session.getAttribute(
+            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+
+        if (securityContext == null) {
+            sendErrorResponse(response, 401, "Authentication required");
+            return false;
+        }
+
+        Authentication auth = securityContext.getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            sendErrorResponse(response, 401, "Authentication required");
+            return false;
+        }
+
+        // Check if user has DRIVER role
+        boolean hasDriverRole = auth.getAuthorities().stream()
+            .anyMatch(authority -> "ROLE_DRIVER".equals(authority.getAuthority()));
+
+        if (!hasDriverRole) {
+            sendErrorResponse(response, 403, "Driver role required");
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -53,12 +101,17 @@ public class DriverAvailabilityServlet extends HttpServlet {
      * - action: optional (validate, list) default: list
      */
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        
+
+        // Check authentication and authorization
+        if (!checkDriverAuthentication(request, response)) {
+            return;
+        }
+
         String driverId = request.getParameter("driverId");
         String action = request.getParameter("action");
         
@@ -87,12 +140,17 @@ public class DriverAvailabilityServlet extends HttpServlet {
      * - endTime: required (HH:mm format)
      */
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        
+
+        // Check authentication and authorization
+        if (!checkDriverAuthentication(request, response)) {
+            return;
+        }
+
         String driverId = request.getParameter("driverId");
         String dayOfWeek = request.getParameter("dayOfWeek");
         String startTime = request.getParameter("startTime");
@@ -127,12 +185,17 @@ public class DriverAvailabilityServlet extends HttpServlet {
      * - endTime: required
      */
     @Override
-    protected void doPut(HttpServletRequest request, HttpServletResponse response) 
+    protected void doPut(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        
+
+        // Check authentication and authorization
+        if (!checkDriverAuthentication(request, response)) {
+            return;
+        }
+
         String availabilityId = request.getParameter("availabilityId");
         String dayOfWeek = request.getParameter("dayOfWeek");
         String startTime = request.getParameter("startTime");
@@ -165,11 +228,16 @@ public class DriverAvailabilityServlet extends HttpServlet {
      * - action: "clear-all" to delete all for driver
      */
     @Override
-    protected void doDelete(HttpServletRequest request, HttpServletResponse response) 
+    protected void doDelete(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+
+        // Check authentication and authorization
+        if (!checkDriverAuthentication(request, response)) {
+            return;
+        }
         
         String availabilityId = request.getParameter("availabilityId");
         String driverId = request.getParameter("driverId");

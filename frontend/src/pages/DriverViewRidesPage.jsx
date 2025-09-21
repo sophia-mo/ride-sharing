@@ -37,7 +37,9 @@ const DriverViewRidesPage = () => {
   // Fetch available rides from API
   const fetchAvailableRides = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.AVAILABLE(driverId));
+      const response = await fetch(API_ENDPOINTS.RIDES.AVAILABLE(driverId), {
+        credentials: 'include'
+      });
       const data = await response.json();
 
       if (data.success) {
@@ -71,6 +73,7 @@ const DriverViewRidesPage = () => {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
+        credentials: 'include',
         body: new URLSearchParams({
           rideId: rideId,
           driverId: driverId

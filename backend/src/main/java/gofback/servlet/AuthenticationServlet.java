@@ -13,7 +13,9 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -36,6 +38,7 @@ public class AuthenticationServlet extends HttpServlet {
     private DriverDAO driverDAO;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
+    private AuthenticationManager authenticationManager;
 
     @Override
     public void init() throws ServletException {
@@ -45,6 +48,12 @@ public class AuthenticationServlet extends HttpServlet {
         this.driverDAO = new DriverDAO();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
+
+        // Initialize authentication manager with proper configuration
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder);
+        this.authenticationManager = authProvider::authenticate;
     }
 
     /**
@@ -149,36 +158,31 @@ public class AuthenticationServlet extends HttpServlet {
         }
 
         try {
-            // Find user by email
-            User user = userDAO.findByEmail(email.trim());
-            if (user == null) {
-                sendErrorResponse(response, 401, "Invalid email or password");
-                return;
-            }
+            // Create authentication request with email and password
+            Authentication authRequest = new UsernamePasswordAuthenticationToken(email.trim(), password);
 
-            // Verify password
-            if (!passwordEncoder.matches(password, user.getPassword())) {
-                sendErrorResponse(response, 401, "Invalid email or password");
-                return;
-            }
+            // Authenticate using Spring Security's AuthenticationManager
+            Authentication authResult = authenticationManager.authenticate(authRequest);
 
-            // Create authentication token
-            UsernamePasswordAuthenticationToken authToken =
-                new UsernamePasswordAuthenticationToken(email, password);
-
-            // Set authentication in security context
-            SecurityContextHolder.getContext().setAuthentication(authToken);
+            // Set authenticated result in security context
+            SecurityContextHolder.getContext().setAuthentication(authResult);
 
             // Store security context in session
             HttpSession session = request.getSession(true);
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                                SecurityContextHolder.getContext());
 
+            // Get user details from the authenticated result
+            UserDetailServiceImpl.CustomUserPrincipal userPrincipal =
+                (UserDetailServiceImpl.CustomUserPrincipal) authResult.getPrincipal();
+            User user = userPrincipal.getUser();
+
             // Return success response with user info
             sendSuccessResponse(response, 200, createUserResponse(user), "Login successful");
 
         } catch (Exception e) {
-            sendErrorResponse(response, 500, "Login failed: " + e.getMessage());
+            // Authentication failed - this covers invalid credentials and other auth errors
+            sendErrorResponse(response, 401, "Invalid email or password");
         }
     }
 

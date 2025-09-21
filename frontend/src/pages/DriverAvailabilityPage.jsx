@@ -69,6 +69,7 @@ const DriverAvailabilityPage = () => {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
           },
+          credentials: 'include',
           body: formData,
         });
 
@@ -102,6 +103,7 @@ const DriverAvailabilityPage = () => {
         `${API_BASE}?availabilityId=${encodeURIComponent(id)}`,
         {
           method: 'DELETE',
+          credentials: 'include'
         }
       );
       const result = await response.json();
@@ -122,7 +124,10 @@ const DriverAvailabilityPage = () => {
 
     try {
       const response = await fetch(
-        `${API_BASE}?driverId=${encodeURIComponent(driverId)}`
+        `${API_BASE}?driverId=${encodeURIComponent(driverId)}`,
+        {
+          credentials: 'include'
+        }
       );
       const result = await response.json();
 
