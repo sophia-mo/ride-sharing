@@ -15,10 +15,10 @@ import gofback.domain.RideStatus;
 import gofback.jdbc.Connector;
 
 /**
- * Data Access Object for Ride entities.
+ * Data Mapper for Ride entities.
  * Implements Data Mapper pattern with explicit object-relational mapping.
  */
-public class RideDAO {
+public class RideDataMapper {
 
     /**
      * Save a new ride to the database

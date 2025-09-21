@@ -1,7 +1,7 @@
 package gofback.service;
 
-import gofback.datasource.RiderDAO;
-import gofback.datasource.RideDAO;
+import gofback.datasource.RiderDataMapper;
+import gofback.datasource.RideDataMapper;
 import gofback.domain.Rider;
 import gofback.domain.Ride;
 
@@ -16,16 +16,16 @@ import java.util.List;
  */
 public class RiderService {
 
-    private final RiderDAO riderDAO;
-    private final RideDAO rideDAO;
+    private final RiderDataMapper riderDAO;
+    private final RideDataMapper rideDAO;
 
     public RiderService() {
-        this.riderDAO = new RiderDAO();
-        this.rideDAO = new RideDAO();
+        this.riderDAO = new RiderDataMapper();
+        this.rideDAO = new RideDataMapper();
     }
 
     // Constructor for testing with dependency injection
-    public RiderService(RiderDAO riderDAO, RideDAO rideDAO) {
+    public RiderService(RiderDataMapper riderDAO, RideDataMapper rideDAO) {
         this.riderDAO = riderDAO;
         this.rideDAO = rideDAO;
     }

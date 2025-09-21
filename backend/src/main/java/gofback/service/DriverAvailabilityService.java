@@ -2,7 +2,7 @@ package gofback.service;
 
 import java.util.List;
 
-import gofback.datasource.DriverAvailabilityDAO;
+import gofback.datasource.DriverAvailabilityDataMapper;
 import gofback.domain.DayOfWeek;
 import gofback.domain.DriverAvailability;
 import gofback.domain.TimeSlot;
@@ -12,14 +12,14 @@ import gofback.domain.TimeSlot;
  */
 public class DriverAvailabilityService {
     
-    private final DriverAvailabilityDAO availabilityDAO;
+    private final DriverAvailabilityDataMapper availabilityDAO;
     
     public DriverAvailabilityService() {
-        this.availabilityDAO = new DriverAvailabilityDAO();
+        this.availabilityDAO = new DriverAvailabilityDataMapper();
     }
     
     // Constructor for testing with mock DAO
-    public DriverAvailabilityService(DriverAvailabilityDAO availabilityDAO) {
+    public DriverAvailabilityService(DriverAvailabilityDataMapper availabilityDAO) {
         this.availabilityDAO = availabilityDAO;
     }
 

@@ -6,10 +6,10 @@ import gofback.jdbc.Connector;
 import java.sql.*;
 
 /**
- * Data Access Object for Driver entities.
+ * Data Mapper for Driver entities.
  * Handles both app_user and driver table operations.
  */
-public class DriverDAO {
+public class DriverDataMapper {
 
     /**
      * Save a new driver to the database

@@ -8,9 +8,9 @@ import java.sql.*;
 import java.util.UUID;
 
 /**
- * Data Access Object for Wallet entities.
+ * Data Mapper for Wallet entities.
  */
-public class WalletDAO {
+public class WalletDataMapper {
 
     /**
      * Create a new wallet for a user with default balance

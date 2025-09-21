@@ -10,13 +10,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for Rider entities.
+ * Data Mapper for Rider entities.
  * Implements Data Mapper pattern with explicit object-relational mapping.
  *
- * This DAO handles both app_user and rider table operations since
+ * This DataMapper handles both app_user and rider table operations since
  * Rider inherits from app_user in the database schema.
  */
-public class RiderDAO {
+public class RiderDataMapper {
 
     /**
      * Save a new rider to the database

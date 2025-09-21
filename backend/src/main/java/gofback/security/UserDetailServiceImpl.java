@@ -1,6 +1,6 @@
 package gofback.security;
 
-import gofback.datasource.UserDAO;
+import gofback.datasource.UserDataMapper;
 import gofback.domain.User;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,10 +18,10 @@ import java.util.Collection;
 @Service
 public class UserDetailServiceImpl implements UserDetailsService {
 
-    private final UserDAO userDAO;
+    private final UserDataMapper userDAO;
 
     public UserDetailServiceImpl() {
-        this.userDAO = new UserDAO();
+        this.userDAO = new UserDataMapper();
     }
 
     @Override

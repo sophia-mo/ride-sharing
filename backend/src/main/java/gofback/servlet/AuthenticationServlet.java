@@ -1,8 +1,8 @@
 package gofback.servlet;
 
-import gofback.datasource.UserDAO;
-import gofback.datasource.RiderDAO;
-import gofback.datasource.DriverDAO;
+import gofback.datasource.UserDataMapper;
+import gofback.datasource.RiderDataMapper;
+import gofback.datasource.DriverDataMapper;
 import gofback.domain.User;
 import gofback.domain.Rider;
 import gofback.domain.Driver;
@@ -33,9 +33,9 @@ import java.util.UUID;
 @WebServlet("/api/auth/*")
 public class AuthenticationServlet extends HttpServlet {
 
-    private UserDAO userDAO;
-    private RiderDAO riderDAO;
-    private DriverDAO driverDAO;
+    private UserDataMapper userDAO;
+    private RiderDataMapper riderDAO;
+    private DriverDataMapper driverDAO;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
     private AuthenticationManager authenticationManager;
@@ -43,9 +43,9 @@ public class AuthenticationServlet extends HttpServlet {
     @Override
     public void init() throws ServletException {
         super.init();
-        this.userDAO = new UserDAO();
-        this.riderDAO = new RiderDAO();
-        this.driverDAO = new DriverDAO();
+        this.userDAO = new UserDataMapper();
+        this.riderDAO = new RiderDataMapper();
+        this.driverDAO = new DriverDataMapper();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
 

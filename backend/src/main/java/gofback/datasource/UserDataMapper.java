@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for User entities.
+ * Data Mapper for User entities.
  * Handles database operations for the app_user table.
  */
-public class UserDAO {
+public class UserDataMapper {
 
     /**
      * Save a new user to the database

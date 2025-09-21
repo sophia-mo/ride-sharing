@@ -1,6 +1,6 @@
 package gofback.service;
 
-import gofback.datasource.RideDAO;
+import gofback.datasource.RideDataMapper;
 import gofback.domain.*;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
@@ -18,18 +18,18 @@ import java.util.stream.Collectors;
  */
 public class RideService {
 
-    private final RideDAO rideDAO;
+    private final RideDataMapper rideDAO;
     private final DriverAvailabilityService availabilityService;
     private final FareCalculator fareCalculator;
 
     public RideService() {
-        this.rideDAO = new RideDAO();
+        this.rideDAO = new RideDataMapper();
         this.availabilityService = new DriverAvailabilityService();
         this.fareCalculator = new FareCalculator();
     }
 
     // Constructor for testing with dependency injection
-    public RideService(RideDAO rideDAO, DriverAvailabilityService availabilityService, FareCalculator fareCalculator) {
+    public RideService(RideDataMapper rideDAO, DriverAvailabilityService availabilityService, FareCalculator fareCalculator) {
         this.rideDAO = rideDAO;
         this.availabilityService = availabilityService;
         this.fareCalculator = fareCalculator;

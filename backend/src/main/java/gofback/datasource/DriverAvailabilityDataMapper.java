@@ -11,10 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for DriverAvailability.
+ * Data Mapper for DriverAvailability.
  * Part 1B - Simple data source layer (not Data Mapper pattern yet)
  */
-public class DriverAvailabilityDAO {
+public class DriverAvailabilityDataMapper {
 
     /**
      * Save driver availability to database
