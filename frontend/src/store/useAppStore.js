@@ -48,24 +48,34 @@ const useAppStore = create(
       // Initialize authentication on app start
       initializeAuth: async () => {
         try {
-          const result = await authService.initializeAuth();
-
-          if (result.authenticated && result.user) {
-            set({
-              user: result.user,
-              isAuthenticated: true,
-              userRole: result.user.role.toLowerCase()
-            });
-          } else {
-            set({
-              user: null,
-              isAuthenticated: false,
-              userRole: null
-            });
+          // Check sessionStorage directly for persisted auth data
+          const stored = sessionStorage.getItem('app-store');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed.state && parsed.state.user && parsed.state.isAuthenticated) {
+              // Trust the sessionStorage data completely
+              set({
+                user: parsed.state.user,
+                isAuthenticated: true,
+                userRole: parsed.state.user.role.toLowerCase()
+              });
+              return {
+                success: true,
+                authenticated: true,
+                user: parsed.state.user
+              };
+            }
           }
 
-          return result;
+          // No persisted auth data found
+          set({
+            user: null,
+            isAuthenticated: false,
+            userRole: null
+          });
+          return { success: true, authenticated: false };
         } catch (error) {
+          // On any error, clear auth state
           set({
             user: null,
             isAuthenticated: false,
