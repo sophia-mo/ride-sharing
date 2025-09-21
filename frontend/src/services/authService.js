@@ -19,7 +19,6 @@ class AuthService {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        credentials: 'include', // Include cookies for session management
         body: new URLSearchParams({
           email: email,
           password: password
@@ -28,10 +27,14 @@ class AuthService {
 
       const result = await response.json();
 
-      if (result.success) {
+      if (result.success && result.token) {
+        // Store JWT token in localStorage
+        localStorage.setItem('jwt_token', result.token);
+
         return {
           success: true,
           user: result.data,
+          token: result.token,
           message: result.message
         };
       } else {
@@ -101,12 +104,21 @@ class AuthService {
    */
   async logout() {
     try {
+      const token = localStorage.getItem('jwt_token');
+
       const response = await fetch(API_ENDPOINTS.AUTH.LOGOUT, {
         method: 'POST',
-        credentials: 'include'
+        headers: {
+          'Authorization': token ? `Bearer ${token}` : '',
+          'Content-Type': 'application/json'
+        }
       });
 
       const result = await response.json();
+
+      // Always remove JWT token from localStorage
+      localStorage.removeItem('jwt_token');
+
       return {
         success: result.success || true,
         message: result.message || 'Logged out successfully'
@@ -114,6 +126,7 @@ class AuthService {
     } catch (error) {
       console.error('Logout error:', error);
       // Even if logout fails on server, we can still clear local state
+      localStorage.removeItem('jwt_token');
       return {
         success: true,
         message: 'Logged out locally'
@@ -127,9 +140,21 @@ class AuthService {
    */
   async getCurrentUser() {
     try {
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        return {
+          success: false,
+          error: 'No authentication token found'
+        };
+      }
+
       const response = await fetch(API_ENDPOINTS.AUTH.USER, {
         method: 'GET',
-        credentials: 'include'
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       });
 
       const result = await response.json();
@@ -160,9 +185,21 @@ class AuthService {
    */
   async checkAuthStatus() {
     try {
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        return {
+          success: true,
+          authenticated: false
+        };
+      }
+
       const response = await fetch(API_ENDPOINTS.AUTH.STATUS, {
         method: 'GET',
-        credentials: 'include'
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       });
 
       const result = await response.json();

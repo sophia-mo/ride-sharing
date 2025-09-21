@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/useAppStore';
+import { authenticatedFetch } from '../utils/apiClient';
 import {
   Box,
   VStack,
@@ -37,9 +38,7 @@ const DriverViewRidesPage = () => {
   // Fetch available rides from API
   const fetchAvailableRides = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.AVAILABLE(driverId), {
-        credentials: 'include'
-      });
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.AVAILABLE(driverId));
       const data = await response.json();
 
       if (data.success) {
@@ -68,12 +67,11 @@ const DriverViewRidesPage = () => {
     setIsAccepting(true);
 
     try {
-      const response = await fetch(API_ENDPOINTS.RIDES.ACCEPT, {
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.ACCEPT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        credentials: 'include',
         body: new URLSearchParams({
           rideId: rideId,
           driverId: driverId
