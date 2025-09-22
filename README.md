@@ -169,7 +169,7 @@ Gang-of-Four/
 
 2. **Backend Development:**
    - Modify Java files in `backend/src/main/java/gofback/`
-   - For manual setup: Restart with `mvn tomcat7:run` after changes
+   - For manual setup: Restart with `mvn tomcat10:run` after changes
    - For script setup: Server automatically reloads changes
    - View API documentation at `http://localhost:8080`
 
