@@ -233,16 +233,6 @@ Our architecture incorporates several enterprise design patterns to ensure maint
 
 The system implements **Single Table Inheritance** for user role management, allowing efficient storage and retrieval of Driver and Rider entities while maintaining type safety and polymorphic behavior.
 
-#### Concurrency Management
-
-To handle concurrent access in a multi-user environment, the platform employs:
-
-- **Optimistic Locking**: For wallet balance updates during ride completion
-
-- **Pessimistic Locking**: For critical ride state transitions to prevent race conditions
-
-- **Database-level Constraints**: Ensuring data integrity at the storage layer
-
 ### Technology Stack
 
 - **Backend**: Java with Servlet API
