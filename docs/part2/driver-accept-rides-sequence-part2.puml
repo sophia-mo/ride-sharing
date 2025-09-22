@@ -1,0 +1,94 @@
+@startuml Driver Accept Rides Session - Part 2
+title Driver Accepting Rides Flow - Part 2: Driver Selects and Accepts Ride
+
+actor Driver
+participant "Frontend\n(DriverViewRidesPage)" as Frontend
+participant "RideServlet" as Servlet
+participant "RideService" as Service
+participant "DriverAvailabilityService" as AvailabilityService
+participant "RideDataMapper" as DataMapper
+participant "DriverAvailabilityDataMapper" as AvailabilityMapper
+database "Database" as DB
+
+== Driver Selects and Accepts Ride ==
+Driver -> Frontend: Click "Accept Ride" button
+activate Frontend
+Frontend -> Frontend: Show loading overlay
+Frontend -> Servlet: acceptRide(rideId, driverId)
+activate Servlet
+
+Servlet -> Service: acceptRide(rideId, driverId)
+activate Service
+
+Service -> DataMapper: findById(rideId)
+activate DataMapper
+DataMapper -> DB: Find ride
+activate DB
+DB --> DataMapper: Ride record
+deactivate DB
+DataMapper --> Service: Ride object
+deactivate DataMapper
+
+alt Ride not found
+    Service --> Servlet: Failure (not found)
+    Servlet --> Frontend: Error response
+    Frontend --> Driver: Show error dialog
+else Ride found
+    Service -> AvailabilityService: getDriverAvailabilities(driverId)
+    activate AvailabilityService
+    AvailabilityService -> AvailabilityMapper: getAvailabilitiesByDriverId(driverId)
+    activate AvailabilityMapper
+    AvailabilityMapper --> AvailabilityService: Availability list
+    deactivate AvailabilityMapper
+    AvailabilityService --> Service: Availability data
+    deactivate AvailabilityService
+
+    Service -> Service: Validate acceptance
+    note right: Validates availability & business rules
+
+    alt Validation Failed
+        Service --> Servlet: Failure (validation)
+        Servlet --> Frontend: Error response
+        Frontend --> Driver: Show error dialog
+    else Validation Passed
+        Service -> Service: Accept ride
+        note right: Updates status & assigns driver
+
+        Service -> DataMapper: update(ride)
+        activate DataMapper
+        DataMapper -> DB: Update ride
+        activate DB
+        DB --> DataMapper: Update result
+        deactivate DB
+
+        alt Update Failed
+            DataMapper --> Service: false
+            Service --> Servlet: Failure (update failed)
+        else Update Success
+            DataMapper --> Service: true
+            deactivate DataMapper
+            Service --> Servlet: Success (accepted)
+        end
+        deactivate Service
+
+        Servlet --> Frontend: Success response
+        deactivate Servlet
+
+        Frontend -> Frontend: Hide loading overlay
+        Frontend -> Servlet: getAvailableRides(driverId)
+        note right: Refresh rides list
+        activate Servlet
+        Servlet -> Service: getAvailableRidesForDriver(driverId)
+        activate Service
+        Service --> Servlet: Updated rides list
+        deactivate Service
+        Servlet --> Frontend: Updated rides data
+        deactivate Servlet
+
+        Frontend -> Frontend: Navigate to accepted page
+        Frontend --> Driver: Show confirmation
+    end
+end
+deactivate Frontend
+
+@enduml

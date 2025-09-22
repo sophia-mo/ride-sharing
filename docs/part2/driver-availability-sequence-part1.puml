@@ -1,0 +1,102 @@
+@startuml Driver Availability Session - Part 1
+title Driver Availability Management Session - Part 1: Session Init & Adding Availability
+
+actor Driver
+participant "Frontend\n(DriverAvailabilityPage)" as Frontend
+participant "DriverAvailabilityServlet" as Servlet
+participant "DriverAvailabilityService" as Service
+participant "DriverAvailabilityDataMapper" as DataMapper
+database "Database" as DB
+
+== Session Initialization ==
+Driver -> Frontend: Access availability page
+activate Frontend
+Frontend -> Frontend: Load component state
+Frontend -> Servlet: getDriverAvailabilities(driverId)
+activate Servlet
+
+Servlet -> Servlet: checkDriverAuthentication()
+note right: Validates session & DRIVER role
+
+alt Authentication Success
+    Servlet -> Service: getDriverAvailabilities(driverId)
+    activate Service
+    Service -> DataMapper: getAvailabilitiesByDriverId(driverId)
+    activate DataMapper
+    DataMapper -> DB: Query availabilities
+    activate DB
+    DB --> DataMapper: Results
+    deactivate DB
+    DataMapper -> DataMapper: Transform to objects
+    DataMapper --> Service: Availability list
+    deactivate DataMapper
+    Service --> Servlet: Availability data
+    deactivate Service
+    Servlet --> Frontend: Availability data
+else Authentication Failed
+    Servlet --> Frontend: Auth Error
+end
+deactivate Servlet
+
+Frontend -> Frontend: Update state
+Frontend --> Driver: Display current availabilities
+deactivate Frontend
+
+== Adding New Availability ==
+Driver -> Frontend: Set time range & select days
+Driver -> Frontend: Click "Add Availability"
+activate Frontend
+
+loop For each selected day
+    Frontend -> Servlet: addAvailability(data)
+    activate Servlet
+
+    Servlet -> Servlet: checkDriverAuthentication()
+
+    alt Authentication Success
+        Servlet -> Service: setDriverAvailability(driverId, dayOfWeek, startTime, endTime)
+        activate Service
+        Service -> Service: Validate input
+        Service -> Service: Create domain object
+        Service -> DataMapper: getAvailabilitiesByDriverId(driverId)
+        activate DataMapper
+        DataMapper --> Service: Existing availabilities
+        deactivate DataMapper
+
+        Service -> Service: Check conflicts
+
+        alt No conflicts
+            Service -> DataMapper: saveAvailability(newAvailability)
+            activate DataMapper
+            DataMapper -> DB: Insert availability
+            activate DB
+            DB --> DataMapper: Result
+            deactivate DB
+            DataMapper --> Service: Result
+            deactivate DataMapper
+            Service --> Servlet: Success
+        else Conflict found - Merge
+            Service -> DataMapper: updateAvailability(mergedAvailability)
+            activate DataMapper
+            DataMapper -> DB: Update availability
+            activate DB
+            DB --> DataMapper: Result
+            deactivate DB
+            DataMapper --> Service: Result
+            deactivate DataMapper
+            Service --> Servlet: Success (merged)
+        end
+        deactivate Service
+        Servlet --> Frontend: Success response
+    else Authentication Failed
+        Servlet --> Frontend: Auth Error
+    end
+    deactivate Servlet
+end
+
+Frontend -> Frontend: Update local state
+Frontend -> Frontend: Reload data
+Frontend --> Driver: Show success message
+deactivate Frontend
+
+@enduml
