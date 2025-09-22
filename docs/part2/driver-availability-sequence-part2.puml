@@ -1,0 +1,98 @@
+@startuml Driver Availability Session - Part 2
+title Driver Availability Management Session - Part 2: Update, Delete & Validate
+
+actor Driver
+participant "Frontend\n(DriverAvailabilityPage)" as Frontend
+participant "DriverAvailabilityServlet" as Servlet
+participant "DriverAvailabilityService" as Service
+participant "DriverAvailabilityDataMapper" as DataMapper
+database "Database" as DB
+
+== Updating Availability ==
+Driver -> Frontend: Modify existing availability
+Frontend -> Servlet: updateAvailability(id, data)
+activate Servlet
+
+Servlet -> Servlet: checkDriverAuthentication()
+
+alt Authentication Success
+    Servlet -> Service: updateDriverAvailability(availabilityId, dayOfWeek, startTime, endTime)
+    activate Service
+    Service -> DataMapper: getAvailabilityById(availabilityId)
+    activate DataMapper
+    DataMapper --> Service: Existing availability
+    deactivate DataMapper
+
+    Service -> Service: Update & validate
+    Service -> Service: Check conflicts
+
+    alt No conflicts
+        Service -> DataMapper: updateAvailability(updatedAvailability)
+        activate DataMapper
+        DataMapper -> DB: Update availability
+        activate DB
+        DB --> DataMapper: Result
+        deactivate DB
+        DataMapper --> Service: Result
+        deactivate DataMapper
+        Service --> Servlet: Success
+    else Conflicts found
+        Service --> Servlet: Failure (conflict)
+    end
+    deactivate Service
+    Servlet --> Frontend: Response
+else Authentication Failed
+    Servlet --> Frontend: Auth Error
+end
+deactivate Servlet
+
+== Deleting Availability ==
+Driver -> Frontend: Click delete button
+Frontend -> Frontend: Confirm deletion
+Frontend -> Servlet: deleteAvailability(id)
+activate Servlet
+
+Servlet -> Servlet: checkDriverAuthentication()
+
+alt Authentication Success
+    Servlet -> Service: deleteDriverAvailability(availabilityId)
+    activate Service
+    Service -> DataMapper: deleteAvailability(availabilityId)
+    activate DataMapper
+    DataMapper -> DB: Delete availability
+    activate DB
+    DB --> DataMapper: Result
+    deactivate DB
+    DataMapper --> Service: Result
+    deactivate DataMapper
+    Service --> Servlet: Result
+    deactivate Service
+    Servlet --> Frontend: Response
+else Authentication Failed
+    Servlet --> Frontend: Auth Error
+end
+deactivate Servlet
+
+Frontend -> Frontend: Update local state
+Frontend --> Driver: Show confirmation message
+
+== Validating Schedule ==
+Frontend -> Servlet: validateSchedule(driverId)
+activate Servlet
+
+Servlet -> Service: validateAvailabilitySchedule(driverId)
+activate Service
+Service -> DataMapper: getAvailabilitiesByDriverId(driverId)
+activate DataMapper
+DataMapper --> Service: Availability list
+deactivate DataMapper
+
+Service -> Service: Calculate hours
+Service -> Service: Validate rules
+Service --> Servlet: Validation result
+deactivate Service
+
+Servlet --> Frontend: Validation response
+deactivate Servlet
+
+@enduml

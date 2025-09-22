@@ -128,29 +128,8 @@ const DriverAvailabilityPage = () => {
       const result = await response.json();
 
       if (result.success) {
-        // Transform backend data to match UI format
-        const transformedData = result.data.reduce((acc, availability) => {
-          const existing = acc.find(item =>
-            item.startTime === availability.startTime &&
-            item.endTime === availability.endTime
-          );
-
-          if (existing) {
-            existing.days.push(availability.dayOfWeek);
-          } else {
-            acc.push({
-              id: availability.id,
-              startTime: availability.startTime,
-              endTime: availability.endTime,
-              days: [availability.dayOfWeek],
-              rawAvailabilities: [availability]
-            });
-          }
-
-          return acc;
-        }, []);
-
-        setAvailabilities(transformedData);
+        // Use raw database records directly without grouping
+        setAvailabilities(result.data);
       } else {
         showMessage('error', result.error || 'Failed to load availabilities');
         setAvailabilities([]);
@@ -286,13 +265,9 @@ const DriverAvailabilityPage = () => {
                         <Text fontWeight="medium">
                           {availability.startTime} - {availability.endTime}
                         </Text>
-                        <HStack spacing={2} flexWrap="wrap">
-                          {availability.days.map((day) => (
-                            <Badge key={day} colorScheme="blue" size="sm">
-                              {day}
-                            </Badge>
-                          ))}
-                        </HStack>
+                        <Badge colorScheme="blue" size="sm">
+                          {availability.dayOfWeek}
+                        </Badge>
                       </VStack>
                       <IconButton
                         size="sm"
