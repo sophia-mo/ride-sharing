@@ -1,6 +1,6 @@
 @startuml Rider Request Ride - Data Mapper Pattern Implementation
 
-title Rider Request Ride Use Case Sequence Diagram
+title Rider Request Rides Flow
 
 actor "Rider" as rider
 participant "RideServlet" as servlet
@@ -8,8 +8,7 @@ participant "RideService" as service
 participant "FareCalculator" as fare_calc
 participant "Ride\n(Domain Object)" as ride_domain
 participant "RideDataMapper" as ride_mapper
-participant "Connector" as connector
-database "PostgreSQL\nDatabase" as db
+database "Database" as db
 
 note right of rider
   A rider wants to request a ride
@@ -18,7 +17,7 @@ end note
 
 == Input Validation & Processing ==
 
-rider -> servlet : requestRide(riderId, pickup, destination)
+rider -> servlet : requestRide\n(riderId, pickup, destination)
 activate servlet
 
 servlet -> servlet : Extract parameters\n(riderId, pickup, destination)
@@ -45,13 +44,11 @@ note over fare_calc
   4. Metro Fare ($40) - default
 end note
 
-fare_calc -> connector : getConnection()
-activate connector
-connector -> db : Check postcode exists
-db -> connector : Result
-connector -> fare_calc : Connection
-deactivate connector
+fare_calc -> db : Check postcode exists
+activate db
 
+db -> fare_calc : Result
+deactivate db
 fare_calc -> fare_calc : Apply fare calculation logic
 fare_calc -> service : BigDecimal fareEstimate
 deactivate fare_calc
@@ -61,18 +58,7 @@ deactivate fare_calc
 service -> ride_domain : new Ride(riderId, pickup, destination, fareEstimate)
 activate ride_domain
 
-
 ride_domain -> ride_domain : validateRide()
-note right of ride_domain
-  Domain Validations:
-  - riderId not null/empty
-  - pickup matches \\d{4} pattern
-  - destination matches \\d{4} pattern
-  - fareEstimate > 0
-  - requestedAt not null
-  - status not null
-end note
-
 ride_domain -> service : Ride object created
 deactivate ride_domain
 
@@ -81,26 +67,10 @@ deactivate ride_domain
 service -> ride_mapper : save(ride)
 activate ride_mapper
 
-note over ride_mapper
-  Data Mapper Pattern:
-  - Isolates domain objects from database
-  - Handles object-relational mapping
-  - Encapsulates SQL operations
-end note
-
-ride_mapper -> connector : getConnection()
-activate connector
-connector -> db : Establish connection
-db -> connector : Connection
-connector -> ride_mapper : Connection
-deactivate connector
-
-
-
-ride_mapper -> db : Execute SQL INSERT
+ride_mapper -> db : insert ride
 activate db
-db -> db : Execute SQL INSERT
-db -> ride_mapper : Result (rows affected)
+
+db -> ride_mapper : Result
 deactivate db
 
 ride_mapper -> service : boolean success (true/false)
@@ -109,18 +79,17 @@ deactivate ride_mapper
 == Response Processing ==
 
 alt save successful
-    service -> servlet : ServiceResult.success(ride, "Ride requested successfully")
-    deactivate service
-
+    service -> servlet : ServiceResult.success\n(ride, "Ride requested successfully")
     servlet -> servlet : sendSuccessResponse(201, ride, message)
     servlet -> rider : success response
 
 else save failed
-    service -> servlet : ServiceResult.failure("Failed to save ride request")
+    service -> servlet : ServiceResult.failure\n("Failed to save ride request")
     deactivate service
 
     servlet -> servlet : sendErrorResponse(400, error message)
     servlet -> rider : error response
+    deactivate servlet
 end
 
 deactivate servlet

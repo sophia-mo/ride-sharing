@@ -1,0 +1,133 @@
+@startuml JWT Authentication Sequence Diagram
+
+title Authentication System
+
+actor User
+participant "Frontend\n(LandingPage)" as Frontend
+participant "AuthenticationServlet" as AuthServlet
+participant "JwtAuthenticationFilter" as JwtFilter
+participant "AuthenticationManager" as AuthManager
+participant "UserDetailServiceImpl" as UserService
+participant "UserDataMapper" as UserDataMapper
+participant "JwtUtil" as JwtUtil
+database "Database" as DB
+
+== User Registration Flow ==
+
+User -> Frontend: register\n(name, email, password, role)
+activate Frontend
+
+note right of User
+  Use "userData" as shorthand for "name, email, password, role"
+  in the following functions
+end note
+
+Frontend -> AuthServlet: handleRegister(userData)
+activate AuthServlet
+
+AuthServlet -> AuthServlet: validateInputData(userData)
+AuthServlet -> UserDataMapper: existsByEmail(email)
+activate UserDataMapper
+
+UserDataMapper -> DB: findUserByEmail(email)
+activate DB
+
+DB --> UserDataMapper: userExistsResult
+deactivate DB
+
+UserDataMapper --> AuthServlet: user already exists or not
+deactivate UserDataMapper
+
+alt User already exists
+    AuthServlet --> Frontend: registrationFailed\n("User already exists")
+    Frontend --> User: showErrorMessage()
+else User doesn't exist
+    AuthServlet -> UserDataMapper: saveRiderWithUserData(userId, userData) or \nsaveDriverWithUserData(userId, userData)
+    activate UserDataMapper
+
+    UserDataMapper -> DB: createUser(userId, userData)
+    activate DB
+
+    DB --> UserDataMapper: userCreated()
+    deactivate DB
+    UserDataMapper --> AuthServlet: userCreatedSuccessfully()
+    deactivate UserDataMapper
+    AuthServlet --> Frontend: registrationSuccess(userData)
+    deactivate AuthServlet
+    Frontend --> User: showSuccessMessage()
+    deactivate Frontend
+end
+
+== User Login Authentication Flow ==
+
+User -> Frontend: login(email, password)
+activate Frontend
+
+Frontend -> AuthServlet: handleLogin(email, password)
+activate AuthServlet
+
+AuthServlet -> AuthManager: authenticate(UsernamePasswordToken)
+activate AuthManager
+
+AuthManager -> UserService: loadUserByUsername(email)
+activate UserService
+
+UserService -> UserDataMapper: findByEmail(email)
+activate UserDataMapper
+
+UserDataMapper -> DB: findUserByEmail(email)
+activate DB
+
+DB --> UserDataMapper: userData
+deactivate DB
+
+UserDataMapper --> UserService: User object
+deactivate UserDataMapper
+
+alt User not found
+    UserService --> AuthManager: UsernameNotFoundException
+    AuthManager --> AuthServlet: authenticationFailed()
+    AuthServlet --> Frontend: loginFailed("Invalid credentials")
+    Frontend --> User: showErrorMessage()
+else User found
+    UserService --> AuthManager: CustomUserPrincipal(user)
+    deactivate UserService
+    AuthManager -> AuthManager: validatePassword(password)
+
+    alt Password invalid
+        AuthManager --> AuthServlet: authenticationFailed()
+        AuthServlet --> Frontend: loginFailed("Invalid password")
+        Frontend --> User: showErrorMessage()
+    else Password valid
+        AuthManager --> AuthServlet: authenticationSuccessful()
+        deactivate AuthManager
+        AuthServlet -> JwtUtil: generateToken(userId, email, role)
+        activate JwtUtil
+        JwtUtil -> JwtUtil: createJwtWithClaims\n(userId, email,\n role, expiration)
+        JwtUtil --> AuthServlet: jwtTokenString
+        deactivate JwtUtil
+        AuthServlet --> Frontend: loginSuccess(jwtToken, userData)
+        deactivate AuthServlet
+        Frontend -> Frontend: localStorage.setItem\n('jwt_token', token)
+        Frontend --> User: redirectToDashboard()
+        deactivate Frontend
+    end
+end
+
+== User Logout Flow ==
+
+User -> Frontend: logout()
+activate Frontend
+
+Frontend -> AuthServlet: handleLogout(jwtToken)
+note right: Optional server-side logout call
+activate AuthServlet
+
+AuthServlet --> Frontend: logoutSuccess()
+deactivate AuthServlet
+
+Frontend -> Frontend: removeTokenFromStorage()
+Frontend --> User: redirectToLoginPage()
+deactivate Frontend
+
+@enduml

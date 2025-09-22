@@ -1,0 +1,84 @@
+@startuml JWT Authorization Sequence Diagram
+
+title Authorization System
+
+actor User
+participant "Frontend\n(LandingPage)" as Frontend
+participant "JwtAuthenticationFilter" as JwtFilter
+participant "JwtUtil" as JwtUtil
+participant "SecurityFilterChain" as SecurityChain
+participant "FilterSecurityInterceptor" as Interceptor
+participant "Servlets" as Servlet
+participant "Services" as Service
+database "Database" as DB
+
+== Core Authorization Flow ==
+
+User -> Frontend: requestProtectedResource\n(endpoint, data)
+activate Frontend
+
+Frontend -> Frontend: getTokenFromStorage()
+Frontend -> Servlet: makeAuthenticatedRequest(data, jwtToken)
+activate Servlet
+
+Servlet -> JwtFilter: interceptRequest()
+deactivate Servlet
+activate JwtFilter
+
+JwtFilter -> JwtUtil: extractAndValidateToken\n(request)
+activate JwtUtil
+
+alt Token invalid
+    JwtUtil --> JwtFilter: tokenInvalid()
+    JwtFilter --> Frontend: authenticationFailed()
+    Frontend --> User: redirectToLogin()
+else Token valid
+    JwtUtil --> JwtFilter: userEmailAndRole
+    deactivate JwtUtil
+
+    JwtFilter -> JwtFilter: createAuthenticationToken\n(email, userRole)
+    JwtFilter -> SecurityChain: setAuthentication(authToken)
+    deactivate JwtFilter
+    activate SecurityChain
+
+    SecurityChain -> Interceptor: checkAccess\n(request, endpoint)
+    activate Interceptor
+
+    Interceptor -> Interceptor: evaluateRoleExpression\n(endpoint, userRole)
+
+    note right of Interceptor
+        Authorization Rules:
+        /api/riders/** → hasRole('RIDER')
+        /api/driver-availability/** → hasRole('DRIVER')
+        /api/rides/** → hasAnyRole('RIDER', 'DRIVER')
+    end note
+
+    alt Access denied
+        Interceptor --> SecurityChain: accessDenied()
+        SecurityChain --> Frontend: accessDenied("Insufficient permissions")
+        Frontend --> User: showAccessDeniedMessage()
+    else Access granted
+        Interceptor --> SecurityChain: accessGranted()
+        deactivate Interceptor
+        SecurityChain -> Servlet: continueToController()
+        deactivate SecurityChain
+        activate Servlet
+
+        Servlet -> Service: processBusinessRequest\n(data)
+        activate Service
+
+        Service -> DB: performOperations()
+        activate DB
+
+        DB --> Service: result
+        deactivate DB
+        Service --> Servlet: businessResult
+        deactivate Service
+        Servlet --> Frontend: requestSuccess(responseData)
+        deactivate Servlet
+        Frontend --> User: showSuccessResult()
+        deactivate Frontend
+    end
+end
+
+@enduml
