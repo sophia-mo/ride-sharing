@@ -50,43 +50,43 @@ git clone <repository-url>
 cd Gang-of-Four
 ```
 
-#### 2. Backend Setup
+#### 2. Quick Start (Recommended)
 
-Navigate to the backend directory and set up the Java application:
+For development environment:
+```bash
+./start-dev.sh
+```
 
+For production environment:
+```bash
+./start-prod.sh
+```
+
+These scripts will automatically:
+- Set up the database
+- Start the backend server on `http://localhost:8080`
+- Install frontend dependencies and start the React app on `http://localhost:3000`
+
+#### 3. Manual Setup (Alternative)
+
+If you prefer to run components separately:
+
+**Backend Setup:**
 ```bash
 cd backend
+# Build and run with Maven Tomcat
+mvn clean compile
+mvn tomcat10:run
 ```
 
-**Run Docker:**
-
-```bash
-docker-compose up -d
-```
-
-The backend server will start on `http://localhost:8080`
-
-#### 3. Frontend Setup
-
-Open a new terminal window and navigate to the frontend directory:
-
+**Frontend Setup:**
 ```bash
 cd frontend
-```
-
-**Install dependencies:**
-
-```bash
 npm install
-```
-
-**Start the development server:**
-
-```bash
 npm start
 ```
 
-The React frontend will start on `http://localhost:3000`
+**Note:** The manual setup requires you to have Maven and Java properly configured. The Quick Start scripts handle all dependencies automatically.
 
 ### Running the Application
 
@@ -96,67 +96,92 @@ Once both servers are running, you can access:
 - **API Documentation:** `http://localhost:8080` - Backend API documentation
 - **API Endpoints:** `http://localhost:8080/api/driver-availability` - REST API
 
+### Sample Data for Testing
+
+The application comes pre-loaded with sample users for testing different roles:
+
+#### Driver Accounts
+```
+Email: driver1@example.com
+Password: driver1
+Role: DRIVER
+
+Email: driver2@example.com
+Password: driver2
+Role: DRIVER
+```
+
+#### Rider Accounts
+```
+Email: rider1@example.com
+Password: rider1
+Role: RIDER
+
+Email: rider2@example.com
+Password: rider2
+Role: RIDER
+```
+
+#### Testing Workflows
+
+**As a Driver:**
+1. Login with driver1@example.com / driver1
+2. Set your availability status
+3. View and accept ride requests
+
+**As a Rider:**
+1. Login with rider1@example.com / rider1
+2. Request a ride by entering pickup/destination
+3. Wait for driver acceptance
+
+**Note:** You can also create new accounts using the registration form with any valid email and password.
+
 ### Project Structure
 
 ```
 Gang-of-Four/
-├── gof/                          # Backend Java application
-│   ├── src/main/java/gofback/   # Java source code
-│   ├── src/main/webapp/         # Web resources
-│   ├── src/main/resources/      # Configuration files
-│   └── pom.xml                  # Maven configuration
-├── frontend/                    # React frontend application
-│   ├── src/                     # React source code
-│   ├── public/                  # Static assets
-│   └── package.json            # npm configuration
-└── docs/                       # Project documentation
+├── backend/                     # Backend Java application
+│   ├── src/main/java/gofback/  # Java source code
+│   ├── src/main/webapp/        # Web resources
+│   ├── src/main/resources/     # Configuration files
+│   ├── pom.xml                 # Maven configuration
+│   └── docker-compose.yml      # Database setup
+├── frontend/                   # React frontend application
+│   ├── src/                    # React source code
+│   ├── public/                 # Static assets
+│   └── package.json           # npm configuration
+├── docs/                       # Project documentation
+│   ├── part1/                  # Part 1 documentation
+│   ├── part2/                  # Part 2 documentation
+│   └── part3/                  # Part 3 documentation
+├── start-dev.sh               # Development startup script
+├── start-prod.sh              # Production startup script
+└── README.md                  # This file
 ```
 
 ### Development Workflow
 
-1. **Backend Development:**
+1. **Quick Development Setup:**
+   ```bash
+   ./start-dev.sh
+   ```
+   This command starts both backend and frontend in development mode with hot reloading.
 
-   - Modify Java files in `gof/src/main/java/gofback/`
-   - Server automatically reloads changes
+2. **Backend Development:**
+   - Modify Java files in `backend/src/main/java/gofback/`
+   - For manual setup: Restart with `mvn tomcat7:run` after changes
+   - For script setup: Server automatically reloads changes
    - View API documentation at `http://localhost:8080`
 
-2. **Frontend Development:**
-
+3. **Frontend Development:**
    - Modify React components in `frontend/src/`
    - Hot reload is enabled for development
    - Access application at `http://localhost:3000`
 
-3. **Database:**
-   - SQLite database file: `gof/gof.db`
-   - Schema is automatically initialized on first run
-   - Database recreates if file is deleted
-
-### Testing
-
-Run the provided API test script:
-
-```bash
-cd gof
-./test_api.sh
-```
-
-### Troubleshooting
-
-**Port Already in Use:**
-
-- Backend (8080): Kill existing processes using the port
-- Frontend (3000): React will automatically suggest an alternative port
-
-**Database Issues:**
-
-- Delete `gof/gof.db` and restart backend to reinitialize
-- Check console logs for detailed error messages
-
-**Build Errors:**
-
-- Ensure Java 17+ is installed: `java -version`
-- Clear Maven cache: `mvn clean`
-- Reinstall npm dependencies: `rm -rf node_modules && npm install`
+4. **Database:**
+   - Database is set up automatically via Docker
+   - Sample data is pre-loaded for testing
+   - Reset database by running `docker-compose down -v` in the backend directory
 
 ## Deployed App
 
@@ -198,7 +223,7 @@ Our architecture incorporates several enterprise design patterns to ensure maint
 
 - **Data Mapper Pattern**: Clean separation between domain objects and database persistence
 
-- **Identity Field Pattern**: Unique database identifiers maintained in domain objects
+- **Identity Field Pattern**: Unique database identifiers maintained in domain objects (UUID)
 
 - **Foreign Key Mapping**: Efficient relationship management between domain entities
 
