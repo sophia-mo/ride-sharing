@@ -1,0 +1,90 @@
+@startuml Driver Accept Rides Session - Part 1
+title Driver Accepting Rides Flow - Part 1: Initialization & Status Updates
+
+actor Driver
+participant "Frontend\n(DriverViewRidesPage)" as Frontend
+participant "RideServlet" as Servlet
+participant "RideService" as Service
+participant "DriverAvailabilityService" as AvailabilityService
+participant "RideDataMapper" as DataMapper
+participant "DriverAvailabilityDataMapper" as AvailabilityMapper
+database "Database" as DB
+
+== Session Initialization ==
+Driver -> Frontend: Access view rides page
+activate Frontend
+Frontend -> Frontend: Initialize component state
+Frontend -> Servlet: getAvailableRides(driverId)
+activate Servlet
+
+Servlet -> Service: getAvailableRidesForDriver(driverId)
+activate Service
+
+Service -> AvailabilityService: getDriverAvailabilities(driverId)
+activate AvailabilityService
+AvailabilityService -> AvailabilityMapper: getAvailabilitiesByDriverId(driverId)
+activate AvailabilityMapper
+AvailabilityMapper -> DB: Query availabilities
+activate DB
+DB --> AvailabilityMapper: Availability records
+deactivate DB
+AvailabilityMapper --> AvailabilityService: Availability list
+deactivate AvailabilityMapper
+AvailabilityService --> Service: Availability data
+deactivate AvailabilityService
+
+Service -> DataMapper: getAvailableRides()
+activate DataMapper
+DataMapper -> DB: Query available rides
+activate DB
+DB --> DataMapper: Available rides
+deactivate DB
+DataMapper --> Service: Ride list
+deactivate DataMapper
+
+Service -> Service: Filter rides by availability
+note right: Filters based on availability & business rules
+
+Service --> Servlet: Filtered ride list
+deactivate Service
+
+Servlet --> Frontend: Available rides data
+deactivate Servlet
+
+Frontend -> Frontend: Update rides state
+Frontend --> Driver: Display available rides list
+deactivate Frontend
+
+== Ride Status Updates (After Acceptance) ==
+Driver -> Frontend: Update ride status (ENROUTE/COMPLETED)
+activate Frontend
+Frontend -> Servlet: updateRideStatus(rideId, status)
+activate Servlet
+
+Servlet -> Service: updateRideStatus(rideId, newStatus)
+activate Service
+Service -> DataMapper: findById(rideId)
+activate DataMapper
+DataMapper --> Service: Ride object
+deactivate DataMapper
+
+Service -> Service: Update status
+note right: Validates state transitions
+
+Service -> DataMapper: update(ride)
+activate DataMapper
+DataMapper -> DB: Update ride status
+activate DB
+DB --> DataMapper: Update result
+deactivate DB
+DataMapper --> Service: Update result
+deactivate DataMapper
+
+Service --> Servlet: Result
+deactivate Service
+Servlet --> Frontend: Response
+deactivate Servlet
+Frontend --> Driver: Status update confirmation
+deactivate Frontend
+
+@enduml
