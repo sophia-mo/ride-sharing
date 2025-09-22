@@ -18,7 +18,7 @@ end note
 
 == Input Validation & Processing ==
 
-rider -> servlet : POST /api/rides\n?riderId=R123&pickup=3000&destination=3141
+rider -> servlet : requestRide(riderId, pickup, destination)
 activate servlet
 
 servlet -> servlet : Extract parameters\n(riderId, pickup, destination)
@@ -113,14 +113,14 @@ alt save successful
     deactivate service
 
     servlet -> servlet : sendSuccessResponse(201, ride, message)
-    servlet -> rider : HTTP 201 Created\n{"success": true, "data": {...}, "message": "..."}
+    servlet -> rider : success response
 
 else save failed
     service -> servlet : ServiceResult.failure("Failed to save ride request")
     deactivate service
 
     servlet -> servlet : sendErrorResponse(400, error message)
-    servlet -> rider : HTTP 400 Bad Request\n{"success": false, "message": "..."}
+    servlet -> rider : error response
 end
 
 deactivate servlet
