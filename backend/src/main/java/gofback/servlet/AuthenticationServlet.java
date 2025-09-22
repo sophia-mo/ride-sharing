@@ -13,7 +13,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -21,22 +20,22 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.UUID;
 
 /**
- * Servlet for handling authentication operations.
+ * Servlet for handling authentication operations (Authentication Enforcer).
  * Provides REST-like API endpoints for login, logout, and registration.
+ * Uses stateless JWT authentication.
  */
 @WebServlet("/api/auth/*")
 public class AuthenticationServlet extends HttpServlet {
 
-    private UserDataMapper userDAO;
-    private RiderDataMapper riderDAO;
-    private DriverDataMapper driverDAO;
+    private UserDataMapper userDataMapper;
+    private RiderDataMapper riderDataMapper;
+    private DriverDataMapper driverDataMapper;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
     private AuthenticationManager authenticationManager;
@@ -44,9 +43,9 @@ public class AuthenticationServlet extends HttpServlet {
     @Override
     public void init() throws ServletException {
         super.init();
-        this.userDAO = new UserDataMapper();
-        this.riderDAO = new RiderDataMapper();
-        this.driverDAO = new DriverDataMapper();
+        this.userDataMapper = new UserDataMapper();
+        this.riderDataMapper = new RiderDataMapper();
+        this.driverDataMapper = new DriverDataMapper();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
 
@@ -208,7 +207,7 @@ public class AuthenticationServlet extends HttpServlet {
 
         try {
             // Check if user already exists
-            if (userDAO.existsByEmail(email.trim())) {
+            if (userDataMapper.existsByEmail(email.trim())) {
                 sendErrorResponse(response, 409, "User with this email already exists");
                 return;
             }
@@ -220,18 +219,18 @@ public class AuthenticationServlet extends HttpServlet {
             User newUser = new User(userId, name.trim(), email.trim(), hashedPassword, role);
             boolean userCreated = false;
 
-            // Create user record based on role using appropriate DAO
+            // Create user record based on role using appropriate DataMapper
             if ("RIDER".equals(role)) {
                 // Create rider record (this creates both app_user and rider records)
                 Rider newRider = new Rider(userId, name.trim(), email.trim(), hashedPassword);
-                userCreated = riderDAO.saveRiderWithUserData(userId, name.trim(), email.trim(), hashedPassword, newRider);
+                userCreated = riderDataMapper.saveRiderWithUserData(userId, name.trim(), email.trim(), hashedPassword, newRider);
             } else if ("DRIVER".equals(role)) {
                 // Create driver record (this creates both app_user and driver records)
                 Driver newDriver = new Driver(userId, name.trim(), email.trim(), hashedPassword);
-                userCreated = driverDAO.saveDriverWithUserData(userId, name.trim(), email.trim(), hashedPassword, newDriver);
+                userCreated = driverDataMapper.saveDriverWithUserData(userId, name.trim(), email.trim(), hashedPassword, newDriver);
             } else {
-                // For other roles, use UserDAO
-                userCreated = userDAO.save(newUser);
+                // For other roles, use UserDataMapper
+                userCreated = userDataMapper.save(newUser);
             }
 
             if (userCreated) {
@@ -285,7 +284,7 @@ public class AuthenticationServlet extends HttpServlet {
 
             // Extract user ID from JWT token
             String userId = JwtUtil.extractUserId(token);
-            User user = userDAO.findById(userId);
+            User user = userDataMapper.findById(userId);
 
             if (user != null) {
                 sendSuccessResponse(response, 200, createUserResponse(user), "User retrieved successfully");

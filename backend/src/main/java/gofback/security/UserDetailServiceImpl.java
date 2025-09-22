@@ -18,15 +18,15 @@ import java.util.Collection;
 @Service
 public class UserDetailServiceImpl implements UserDetailsService {
 
-    private final UserDataMapper userDAO;
+    private final UserDataMapper userDataMapper;
 
     public UserDetailServiceImpl() {
-        this.userDAO = new UserDataMapper();
+        this.userDataMapper = new UserDataMapper();
     }
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userDAO.findByEmail(email);
+        User user = userDataMapper.findByEmail(email);
 
         if (user == null) {
             throw new UsernameNotFoundException("User not found with email: " + email);

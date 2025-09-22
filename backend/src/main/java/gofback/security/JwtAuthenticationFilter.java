@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -20,14 +21,20 @@ import java.util.List;
 
 /**
  * JWT Authentication Filter to validate JWT tokens and set Spring Security context
+ * This filter is stateless and validates JWT tokens for each request.
  */
+@Component
 public class JwtAuthenticationFilter implements Filter {
 
-    private UserDataMapper userDAO;
+    private UserDataMapper userDataMapper;
+
+    public JwtAuthenticationFilter() {
+        this.userDataMapper = new UserDataMapper();
+    }
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
-        this.userDAO = new UserDataMapper();
+        // No initialization needed for stateless JWT filter
     }
 
     @Override
@@ -55,7 +62,7 @@ public class JwtAuthenticationFilter implements Filter {
                 String role = JwtUtil.extractRole(token);
 
                 // Load user details for additional validation if needed
-                User user = userDAO.findByEmail(email);
+                User user = userDataMapper.findByEmail(email);
                 if (user != null) {
                     // Create Spring Security authentication
                     List<SimpleGrantedAuthority> authorities = Arrays.asList(

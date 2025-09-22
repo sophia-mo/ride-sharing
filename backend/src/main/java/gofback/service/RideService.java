@@ -18,19 +18,19 @@ import java.util.stream.Collectors;
  */
 public class RideService {
 
-    private final RideDataMapper rideDAO;
+    private final RideDataMapper rideDataMapper;
     private final DriverAvailabilityService availabilityService;
     private final FareCalculator fareCalculator;
 
     public RideService() {
-        this.rideDAO = new RideDataMapper();
+        this.rideDataMapper = new RideDataMapper();
         this.availabilityService = new DriverAvailabilityService();
         this.fareCalculator = new FareCalculator();
     }
 
     // Constructor for testing with dependency injection
-    public RideService(RideDataMapper rideDAO, DriverAvailabilityService availabilityService, FareCalculator fareCalculator) {
-        this.rideDAO = rideDAO;
+    public RideService(RideDataMapper rideDataMapper, DriverAvailabilityService availabilityService, FareCalculator fareCalculator) {
+        this.rideDataMapper = rideDataMapper;
         this.availabilityService = availabilityService;
         this.fareCalculator = fareCalculator;
     }
@@ -60,7 +60,7 @@ public class RideService {
             Ride ride = new Ride(riderId, pickupPostcode, destinationPostcode, fareEstimate);
 
             // Save to database
-            boolean saved = rideDAO.save(ride);
+            boolean saved = rideDataMapper.save(ride);
             if (saved) {
                 return ServiceResult.success(ride, "Ride requested successfully");
             } else {
@@ -103,7 +103,7 @@ public class RideService {
             Ride ride = new Ride(riderId, pickupPostcode, destinationPostcode, fareEstimate, scheduledTime);
 
             // Save to database
-            boolean saved = rideDAO.save(ride);
+            boolean saved = rideDataMapper.save(ride);
             if (saved) {
                 return ServiceResult.success(ride, "Scheduled ride requested successfully");
             } else {
@@ -141,7 +141,7 @@ public class RideService {
             List<DriverAvailability> availabilities = availabilityResult.getData();
 
             // Get all requested rides
-            List<Ride> requestedRides = rideDAO.getAvailableRides();
+            List<Ride> requestedRides = rideDataMapper.getAvailableRides();
 
             // Filter rides based on driver availability and business rules
             List<Ride> availableRides = requestedRides.stream()
@@ -179,7 +179,7 @@ public class RideService {
             }
 
             // Get the ride
-            Ride ride = rideDAO.findById(rideId);
+            Ride ride = rideDataMapper.findById(rideId);
             if (ride == null) {
                 return ServiceResult.failure("Ride not found");
             }
@@ -207,7 +207,7 @@ public class RideService {
             ride.acceptRide(driverId);
 
             // Update in database
-            boolean updated = rideDAO.update(ride);
+            boolean updated = rideDataMapper.update(ride);
             if (updated) {
                 return ServiceResult.success(ride, "Ride accepted successfully");
             } else {
@@ -239,7 +239,7 @@ public class RideService {
             }
 
             // Get the ride
-            Ride ride = rideDAO.findById(rideId);
+            Ride ride = rideDataMapper.findById(rideId);
             if (ride == null) {
                 return ServiceResult.failure("Ride not found");
             }
@@ -248,7 +248,7 @@ public class RideService {
             ride.updateStatus(newStatus);
 
             // Update in database
-            boolean updated = rideDAO.update(ride);
+            boolean updated = rideDataMapper.update(ride);
             if (updated) {
                 return ServiceResult.success(ride, "Ride status updated to " + newStatus.getDisplayName());
             } else {
@@ -272,7 +272,7 @@ public class RideService {
             }
 
             // Get the ride
-            Ride ride = rideDAO.findById(rideId);
+            Ride ride = rideDataMapper.findById(rideId);
             if (ride == null) {
                 return ServiceResult.failure("Ride not found");
             }
@@ -281,7 +281,7 @@ public class RideService {
             ride.cancelRide();
 
             // Update in database
-            boolean updated = rideDAO.update(ride);
+            boolean updated = rideDataMapper.update(ride);
             if (updated) {
                 return ServiceResult.success(ride, "Ride cancelled successfully");
             } else {
@@ -304,7 +304,7 @@ public class RideService {
                 return ServiceResult.failure("Rider ID cannot be empty");
             }
 
-            List<Ride> rides = rideDAO.getRidesByRiderId(riderId);
+            List<Ride> rides = rideDataMapper.getRidesByRiderId(riderId);
             return ServiceResult.success(rides, "Retrieved " + rides.size() + " rides");
 
         } catch (Exception e) {
@@ -321,7 +321,7 @@ public class RideService {
                 return ServiceResult.failure("Driver ID cannot be empty");
             }
 
-            List<Ride> rides = rideDAO.getRidesByDriverId(driverId);
+            List<Ride> rides = rideDataMapper.getRidesByDriverId(driverId);
             return ServiceResult.success(rides, "Retrieved " + rides.size() + " rides");
 
         } catch (Exception e) {
@@ -355,7 +355,7 @@ public class RideService {
                 return ServiceResult.failure("Ride ID cannot be empty");
             }
 
-            Ride ride = rideDAO.findById(rideId);
+            Ride ride = rideDataMapper.findById(rideId);
             if (ride == null) {
                 return ServiceResult.failure("Ride not found");
             }

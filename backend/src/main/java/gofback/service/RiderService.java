@@ -16,18 +16,18 @@ import java.util.List;
  */
 public class RiderService {
 
-    private final RiderDataMapper riderDAO;
-    private final RideDataMapper rideDAO;
+    private final RiderDataMapper riderDataMapper;
+    private final RideDataMapper rideDataMapper;
 
     public RiderService() {
-        this.riderDAO = new RiderDataMapper();
-        this.rideDAO = new RideDataMapper();
+        this.riderDataMapper = new RiderDataMapper();
+        this.rideDataMapper = new RideDataMapper();
     }
 
     // Constructor for testing with dependency injection
-    public RiderService(RiderDataMapper riderDAO, RideDataMapper rideDAO) {
-        this.riderDAO = riderDAO;
-        this.rideDAO = rideDAO;
+    public RiderService(RiderDataMapper riderDataMapper, RideDataMapper rideDataMapper) {
+        this.riderDataMapper = riderDataMapper;
+        this.rideDataMapper = rideDataMapper;
     }
 
     /**
@@ -47,12 +47,12 @@ public class RiderService {
             }
 
             // Check if rider already exists
-            if (riderDAO.exists(riderId)) {
+            if (riderDataMapper.exists(riderId)) {
                 return ServiceResult.failure("Rider with ID " + riderId + " already exists");
             }
 
             // Check if email is already in use
-            Rider existingRider = riderDAO.findByEmail(email);
+            Rider existingRider = riderDataMapper.findByEmail(email);
             if (existingRider != null) {
                 return ServiceResult.failure("Email " + email + " is already registered");
             }
@@ -61,7 +61,7 @@ public class RiderService {
             Rider rider = new Rider(riderId, name, email, "default_password");
 
             // Save to database
-            boolean saved = riderDAO.save(rider);
+            boolean saved = riderDataMapper.save(rider);
             if (saved) {
                 return ServiceResult.success(rider, "Rider registered successfully");
             } else {
@@ -84,7 +84,7 @@ public class RiderService {
                 return ServiceResult.failure("Rider ID cannot be empty");
             }
 
-            Rider rider = riderDAO.findById(riderId);
+            Rider rider = riderDataMapper.findById(riderId);
             if (rider == null) {
                 return ServiceResult.failure("Rider not found");
             }
@@ -106,14 +106,14 @@ public class RiderService {
             }
 
             // Get existing rider
-            Rider rider = riderDAO.findById(riderId);
+            Rider rider = riderDataMapper.findById(riderId);
             if (rider == null) {
                 return ServiceResult.failure("Rider not found");
             }
 
             // Check if new email is already in use by another rider
             if (newEmail != null && !newEmail.trim().isEmpty() && !newEmail.equals(rider.getEmail())) {
-                Rider existingRider = riderDAO.findByEmail(newEmail);
+                Rider existingRider = riderDataMapper.findByEmail(newEmail);
                 if (existingRider != null && !existingRider.getId().equals(riderId)) {
                     return ServiceResult.failure("Email " + newEmail + " is already registered to another rider");
                 }
@@ -123,7 +123,7 @@ public class RiderService {
             rider.updateProfile(newName, newEmail);
 
             // Update in database
-            boolean updated = riderDAO.update(rider);
+            boolean updated = riderDataMapper.update(rider);
             if (updated) {
                 return ServiceResult.success(rider, "Rider profile updated successfully");
             } else {
@@ -147,13 +147,13 @@ public class RiderService {
             }
 
             // Get rider profile
-            Rider rider = riderDAO.findById(riderId);
+            Rider rider = riderDataMapper.findById(riderId);
             if (rider == null) {
                 return ServiceResult.failure("Rider not found");
             }
 
             // Get rider's ride history
-            List<Ride> rides = rideDAO.getRidesByRiderId(riderId);
+            List<Ride> rides = rideDataMapper.getRidesByRiderId(riderId);
 
             // Create enhanced response object
             RiderWithHistory riderWithHistory = new RiderWithHistory(rider, rides);
@@ -171,7 +171,7 @@ public class RiderService {
      */
     public ServiceResult<List<Rider>> getAllRiders() {
         try {
-            List<Rider> riders = riderDAO.getAllRiders();
+            List<Rider> riders = riderDataMapper.getAllRiders();
             return ServiceResult.success(riders, "Retrieved " + riders.size() + " riders");
 
         } catch (Exception e) {
@@ -184,7 +184,7 @@ public class RiderService {
      */
     public ServiceResult<List<Rider>> getFrequentRiders() {
         try {
-            List<Rider> riders = riderDAO.getRidersByMinimumRides(10);
+            List<Rider> riders = riderDataMapper.getRidersByMinimumRides(10);
             return ServiceResult.success(riders, "Retrieved " + riders.size() + " frequent riders");
 
         } catch (Exception e) {
@@ -202,7 +202,7 @@ public class RiderService {
                 return ServiceResult.failure("Limit must be positive");
             }
 
-            List<Rider> riders = riderDAO.getTopSpendingRiders(limit);
+            List<Rider> riders = riderDataMapper.getTopSpendingRiders(limit);
             return ServiceResult.success(riders,
                 String.format("Retrieved top %d spending riders", riders.size()));
 
@@ -225,17 +225,13 @@ public class RiderService {
             }
 
             // Get rider
-            Rider rider = riderDAO.findById(riderId);
+            Rider rider = riderDataMapper.findById(riderId);
             if (rider == null) {
                 return ServiceResult.failure("Rider not found");
             }
 
             // Update rider statistics (domain model handles business logic)
             rider.recordCompletedRide(ridefare);
-
-            // The statistics are calculated in RiderDAO.findById(), so we don't need
-            // to manually update them in the database - they're calculated from ride data
-
             return ServiceResult.success(rider, "Rider statistics updated after completed ride");
 
         } catch (IllegalArgumentException e) {
@@ -254,7 +250,7 @@ public class RiderService {
                 return ServiceResult.failure("Rider ID cannot be empty");
             }
 
-            Rider rider = riderDAO.findById(riderId);
+            Rider rider = riderDataMapper.findById(riderId);
             if (rider == null) {
                 return ServiceResult.failure("Rider not found");
             }
