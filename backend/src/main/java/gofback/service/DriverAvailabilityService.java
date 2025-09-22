@@ -12,15 +12,15 @@ import gofback.domain.TimeSlot;
  */
 public class DriverAvailabilityService {
     
-    private final DriverAvailabilityDataMapper availabilityDAO;
+    private final DriverAvailabilityDataMapper availabilityDataMapper;
     
     public DriverAvailabilityService() {
-        this.availabilityDAO = new DriverAvailabilityDataMapper();
+        this.availabilityDataMapper = new DriverAvailabilityDataMapper();
     }
     
-    // Constructor for testing with mock DAO
-    public DriverAvailabilityService(DriverAvailabilityDataMapper availabilityDAO) {
-        this.availabilityDAO = availabilityDAO;
+    // Constructor for testing with mock DataMapper
+    public DriverAvailabilityService(DriverAvailabilityDataMapper availabilityDataMapper) {
+        this.availabilityDataMapper = availabilityDataMapper;
     }
 
     /**
@@ -45,7 +45,7 @@ public class DriverAvailabilityService {
             DriverAvailability newAvailability = new DriverAvailability(driverId, day, timeSlot);
             
             // Check for existing overlapping availability and merge if found
-            List<DriverAvailability> existingAvailabilities = availabilityDAO.getAvailabilitiesByDriverId(driverId);
+            List<DriverAvailability> existingAvailabilities = availabilityDataMapper.getAvailabilitiesByDriverId(driverId);
             for (DriverAvailability existing : existingAvailabilities) {
                 if (existing.conflictsWith(newAvailability)) {
                     // Merge overlapping time slots
@@ -53,7 +53,7 @@ public class DriverAvailabilityService {
                     existing.updateTimeSlot(mergedTimeSlot);
 
                     // Update the existing availability in database
-                    boolean updated = availabilityDAO.updateAvailability(existing);
+                    boolean updated = availabilityDataMapper.updateAvailability(existing);
                     if (updated) {
                         return ServiceResult.success(existing,
                             String.format("Merged with existing availability. New time: %s", mergedTimeSlot));
@@ -64,7 +64,7 @@ public class DriverAvailabilityService {
             }
             
             // Save to database
-            boolean saved = availabilityDAO.saveAvailability(newAvailability);
+            boolean saved = availabilityDataMapper.saveAvailability(newAvailability);
             if (saved) {
                 return ServiceResult.success(newAvailability, "Availability set successfully");
             } else {
@@ -87,7 +87,7 @@ public class DriverAvailabilityService {
                 return ServiceResult.failure("Driver ID cannot be empty");
             }
             
-            List<DriverAvailability> availabilities = availabilityDAO.getAvailabilitiesByDriverId(driverId);
+            List<DriverAvailability> availabilities = availabilityDataMapper.getAvailabilitiesByDriverId(driverId);
             return ServiceResult.success(availabilities, "Retrieved " + availabilities.size() + " availability records");
             
         } catch (Exception e) {
@@ -101,7 +101,7 @@ public class DriverAvailabilityService {
     public ServiceResult<DriverAvailability> updateDriverAvailability(String availabilityId, String dayOfWeek, String startTime, String endTime) {
         try {
             // Get existing availability
-            DriverAvailability existing = availabilityDAO.getAvailabilityById(availabilityId);
+            DriverAvailability existing = availabilityDataMapper.getAvailabilityById(availabilityId);
             if (existing == null) {
                 return ServiceResult.failure("Availability not found");
             }
@@ -115,7 +115,7 @@ public class DriverAvailabilityService {
             existing.updateTimeSlot(newTimeSlot);
             
             // Check for conflicts with other availabilities
-            List<DriverAvailability> otherAvailabilities = availabilityDAO.getAvailabilitiesByDriverId(existing.getDriverId());
+            List<DriverAvailability> otherAvailabilities = availabilityDataMapper.getAvailabilitiesByDriverId(existing.getDriverId());
             for (DriverAvailability other : otherAvailabilities) {
                 if (!other.getId().equals(availabilityId) && other.conflictsWith(existing)) {
                     return ServiceResult.failure(String.format(
@@ -125,7 +125,7 @@ public class DriverAvailabilityService {
             }
             
             // Update in database
-            boolean updated = availabilityDAO.updateAvailability(existing);
+            boolean updated = availabilityDataMapper.updateAvailability(existing);
             if (updated) {
                 return ServiceResult.success(existing, "Availability updated successfully");
             } else {
@@ -148,7 +148,7 @@ public class DriverAvailabilityService {
                 return ServiceResult.failure("Availability ID cannot be empty");
             }
             
-            boolean deleted = availabilityDAO.deleteAvailability(availabilityId);
+            boolean deleted = availabilityDataMapper.deleteAvailability(availabilityId);
             if (deleted) {
                 return ServiceResult.success(availabilityId, "Availability deleted successfully");
             } else {
@@ -169,7 +169,7 @@ public class DriverAvailabilityService {
                 return ServiceResult.failure("Driver ID cannot be empty");
             }
             
-            boolean deleted = availabilityDAO.deleteAllAvailabilitiesForDriver(driverId);
+            boolean deleted = availabilityDataMapper.deleteAllAvailabilitiesForDriver(driverId);
             if (deleted) {
                 return ServiceResult.success(driverId, "All availabilities cleared successfully");
             } else {
@@ -186,7 +186,7 @@ public class DriverAvailabilityService {
      */
     public ServiceResult<String> validateAvailabilitySchedule(String driverId) {
         try {
-            List<DriverAvailability> availabilities = availabilityDAO.getAvailabilitiesByDriverId(driverId);
+            List<DriverAvailability> availabilities = availabilityDataMapper.getAvailabilitiesByDriverId(driverId);
             
             if (availabilities.isEmpty()) {
                 return ServiceResult.success("No availability set", "Driver has no availability schedule");

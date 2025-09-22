@@ -12,8 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,6 +22,7 @@ import java.util.Arrays;
 
 /**
  * Spring Security configuration for the Gang of Four application.
+ * Configured for stateless JWT authentication with localStorage.
  */
 @Configuration
 @EnableWebSecurity
@@ -30,11 +30,16 @@ import java.util.Arrays;
 public class SpringSecurityConfig {
 
     private final UserDetailServiceImpl userDetailsService;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SpringSecurityConfig(UserDetailServiceImpl userDetailsService) {
+    public SpringSecurityConfig(UserDetailServiceImpl userDetailsService, JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.userDetailsService = userDetailsService;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
+    /**
+     * Authorization Enforcer & Provider
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -42,15 +47,13 @@ public class SpringSecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
 
-            // Configure session management - simplified
+            // Configure stateless session management for JWT
             .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
 
-            // Explicitly configure security context repository
-            .securityContext(securityContext -> securityContext
-                .securityContextRepository(securityContextRepository())
-            )
+            // Add JWT authentication filter before UsernamePasswordAuthenticationFilter
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
             // Configure authorization rules
             .authorizeHttpRequests(authz -> authz
@@ -72,23 +75,11 @@ public class SpringSecurityConfig {
                 .anyRequest().authenticated()
             )
 
-            // Configure form login
-            .formLogin(form -> form
-                .loginPage("/login")
-                .loginProcessingUrl("/api/auth/login")
-                .defaultSuccessUrl("/dashboard", true)
-                .failureUrl("/login?error=true")
-                .permitAll()
-            )
+            // Disable form login - using JWT only
+            .formLogin(form -> form.disable())
 
-            // Configure logout
-            .logout(logout -> logout
-                .logoutUrl("/api/auth/logout")
-                .logoutSuccessUrl("/login?logout=true")
-                .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
-                .permitAll()
-            )
+            // Disable default logout - JWT logout is handled client-side
+            .logout(logout -> logout.disable())
 
             // Configure exception handling
             .exceptionHandling(exceptions -> exceptions
@@ -107,6 +98,9 @@ public class SpringSecurityConfig {
         return http.build();
     }
 
+    /**
+     * Authentication Provider
+     */
     @Bean
     public AuthenticationManager authenticationManager() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
@@ -124,11 +118,11 @@ public class SpringSecurityConfig {
     }
 
     /**
-     * Security context repository for session-based storage
+     * JWT Authentication Filter bean
      */
     @Bean
-    public SecurityContextRepository securityContextRepository() {
-        return new HttpSessionSecurityContextRepository();
+    public JwtAuthenticationFilter jwtAuthenticationFilter() {
+        return new JwtAuthenticationFilter();
     }
 
     /**
