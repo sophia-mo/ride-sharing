@@ -1,0 +1,130 @@
+@startuml Rider Request Ride - Data Mapper Pattern Implementation
+
+title Rider Request Ride Use Case Sequence Diagram
+
+actor "Rider" as rider
+participant "RideServlet" as servlet
+participant "RideService" as service
+participant "FareCalculator" as fare_calc
+participant "Ride\n(Domain Object)" as ride_domain
+participant "RideDataMapper" as ride_mapper
+participant "Connector" as connector
+database "PostgreSQL\nDatabase" as db
+
+note right of rider
+  A rider wants to request a ride
+  from pickup postcode to destination postcode
+end note
+
+== Input Validation & Processing ==
+
+rider -> servlet : POST /api/rides\n?riderId=R123&pickup=3000&destination=3141
+activate servlet
+
+servlet -> servlet : Extract parameters\n(riderId, pickup, destination)
+servlet -> servlet : Validate required parameters
+
+servlet -> service : requestRide(riderId, pickup, destination)
+activate service
+
+service -> service : Input validation\n(riderId, postcodes not null/empty)
+
+== Fare Calculation (Business Logic) ==
+
+service -> fare_calc : calculateFare(pickup, destination)
+activate fare_calc
+
+fare_calc -> fare_calc : validatePostcode(pickup)
+fare_calc -> fare_calc : validatePostcode(destination)
+
+note over fare_calc
+  Business Rules Applied:
+  1. Airport Fare ($60) - if either is 3045
+  2. Interstate Fare ($500) - if outside 3xxx
+  3. Regional Fare ($220) - if outside 3000-3299
+  4. Metro Fare ($40) - default
+end note
+
+fare_calc -> connector : getConnection()
+activate connector
+connector -> db : Check postcode exists
+db -> connector : Result
+connector -> fare_calc : Connection
+deactivate connector
+
+fare_calc -> fare_calc : Apply fare calculation logic
+fare_calc -> service : BigDecimal fareEstimate
+deactivate fare_calc
+
+== Domain Object Creation ==
+
+service -> ride_domain : new Ride(riderId, pickup, destination, fareEstimate)
+activate ride_domain
+
+
+ride_domain -> ride_domain : validateRide()
+note right of ride_domain
+  Domain Validations:
+  - riderId not null/empty
+  - pickup matches \\d{4} pattern
+  - destination matches \\d{4} pattern
+  - fareEstimate > 0
+  - requestedAt not null
+  - status not null
+end note
+
+ride_domain -> service : Ride object created
+deactivate ride_domain
+
+== Data Persistence (Data Mapper Pattern) ==
+
+service -> ride_mapper : save(ride)
+activate ride_mapper
+
+note over ride_mapper
+  Data Mapper Pattern:
+  - Isolates domain objects from database
+  - Handles object-relational mapping
+  - Encapsulates SQL operations
+end note
+
+ride_mapper -> connector : getConnection()
+activate connector
+connector -> db : Establish connection
+db -> connector : Connection
+connector -> ride_mapper : Connection
+deactivate connector
+
+
+
+ride_mapper -> db : Execute SQL INSERT
+activate db
+db -> db : Execute SQL INSERT
+db -> ride_mapper : Result (rows affected)
+deactivate db
+
+ride_mapper -> service : boolean success (true/false)
+deactivate ride_mapper
+
+== Response Processing ==
+
+alt save successful
+    service -> servlet : ServiceResult.success(ride, "Ride requested successfully")
+    deactivate service
+
+    servlet -> servlet : sendSuccessResponse(201, ride, message)
+    servlet -> rider : HTTP 201 Created\n{"success": true, "data": {...}, "message": "..."}
+
+else save failed
+    service -> servlet : ServiceResult.failure("Failed to save ride request")
+    deactivate service
+
+    servlet -> servlet : sendErrorResponse(400, error message)
+    servlet -> rider : HTTP 400 Bad Request\n{"success": false, "message": "..."}
+end
+
+deactivate servlet
+
+
+
+@enduml
