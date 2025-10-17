@@ -5,7 +5,6 @@ title Authentication System
 actor User
 participant "Frontend\n(LandingPage)" as Frontend
 participant "AuthenticationServlet" as AuthServlet
-participant "JwtAuthenticationFilter" as JwtFilter
 participant "AuthenticationManager" as AuthManager
 participant "UserDetailServiceImpl" as UserService
 participant "UserDataMapper" as UserDataMapper
