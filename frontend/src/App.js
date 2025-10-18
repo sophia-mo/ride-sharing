@@ -9,6 +9,7 @@ import RiderHomePage from './pages/RiderHomePage';
 import RiderRequestRidePage from './pages/RiderRequestRidePage';
 import DriverAvailabilityPage from './pages/DriverAvailabilityPage';
 import DriverViewRidesPage from './pages/DriverViewRidesPage';
+import DriverCompletedRidesPage from './pages/DriverCompletedRidesPage';
 import RideAcceptedPage from './pages/RideAcceptedPage';
 import useAppStore from './store/useAppStore';
 
@@ -100,6 +101,16 @@ function App() {
               element={
                 isAuthenticated && userRole === 'driver' ? (
                   <DriverViewRidesPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/driver/completed-rides"
+              element={
+                isAuthenticated && userRole === 'driver' ? (
+                  <DriverCompletedRidesPage />
                 ) : (
                   <Navigate to="/" replace />
                 )

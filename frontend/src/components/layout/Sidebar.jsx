@@ -30,6 +30,7 @@ const Sidebar = () => {
         { label: 'Dashboard', path: '/driver' },
         { label: 'Availability', path: '/driver/availability' },
         { label: 'Rides', path: '/driver/rides' },
+        { label: 'Completed Rides', path: '/driver/completed-rides' },
         // { label: 'Debug Availability', path: '/driver/debug-availability' }
       ];
     }
