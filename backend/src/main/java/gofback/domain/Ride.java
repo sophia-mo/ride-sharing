@@ -19,13 +19,13 @@ public class Ride {
     private BigDecimal fareEstimate;        // Calculated fare
     private LocalDateTime requestedAt;      // When ride was requested
     private RideStatus status;              // Current status
-    private String riderId;                 // Foreign Key to Rider
-    private String driverId;                // Foreign Key to Driver (nullable)
+    private final Rider rider;              // Associated rider aggregate root
+    private Driver driver;                  // Foreign Key to Driver (nullable)
 
     // Constructor for immediate rides (current time)
-    public Ride(String riderId, String pickupPostcode, String destinationPostcode, BigDecimal fareEstimate) {
+    public Ride(Rider rider, String pickupPostcode, String destinationPostcode, BigDecimal fareEstimate) {
         this.id = UUID.randomUUID().toString();
-        this.riderId = riderId;
+        this.rider = rider;
         this.pickupPostcode = pickupPostcode;
         this.destinationPostcode = destinationPostcode;
         this.fareEstimate = fareEstimate;
@@ -33,38 +33,38 @@ public class Ride {
         ZoneId melbourneZone = ZoneId.of("Australia/Melbourne");
         this.requestedAt = ZonedDateTime.now(melbourneZone).toLocalDateTime();
         this.status = RideStatus.REQUESTED;
-        this.driverId = null;
+        this.driver = null;
 
         validateRide();
     }
 
     // Constructor for scheduled rides (custom time)
-    public Ride(String riderId, String pickupPostcode, String destinationPostcode,
+    public Ride(Rider rider, String pickupPostcode, String destinationPostcode,
                 BigDecimal fareEstimate, LocalDateTime scheduledTime) {
         this.id = UUID.randomUUID().toString();
-        this.riderId = riderId;
+        this.rider = rider;
         this.pickupPostcode = pickupPostcode;
         this.destinationPostcode = destinationPostcode;
         this.fareEstimate = fareEstimate;
         this.requestedAt = scheduledTime;
         this.status = RideStatus.REQUESTED;
-        this.driverId = null;
+        this.driver = null;
 
         validateRide();
         validateScheduledTime();
     }
 
     // Constructor for existing rides (from database)
-    public Ride(String id, String riderId, String pickupPostcode, String destinationPostcode,
-                BigDecimal fareEstimate, LocalDateTime requestedAt, RideStatus status, String driverId) {
+    public Ride(String id, Rider rider, String pickupPostcode, String destinationPostcode,
+                BigDecimal fareEstimate, LocalDateTime requestedAt, RideStatus status, Driver driver) {
         this.id = id;
-        this.riderId = riderId;
+        this.rider = rider;
         this.pickupPostcode = pickupPostcode;
         this.destinationPostcode = destinationPostcode;
         this.fareEstimate = fareEstimate;
         this.requestedAt = requestedAt;
         this.status = status;
-        this.driverId = driverId;
+        this.driver = driver;
 
         validateRide();
     }
@@ -73,8 +73,8 @@ public class Ride {
      * Business logic: Validate ride data
      */
     private void validateRide() {
-        if (riderId == null || riderId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Rider ID cannot be null or empty");
+        if (rider == null) {
+            throw new IllegalArgumentException("Rider cannot be null");
         }
         if (pickupPostcode == null || !pickupPostcode.matches("\\d{4}")) {
             throw new IllegalArgumentException("Invalid pickup postcode format");
@@ -90,6 +90,9 @@ public class Ride {
         }
         if (status == null) {
             throw new IllegalArgumentException("Status cannot be null");
+        }
+        if (driver != null && (driver.getId() == null || driver.getId().trim().isEmpty())) {
+            throw new IllegalArgumentException("Driver must have a valid ID");
         }
     }
 
@@ -126,7 +129,7 @@ public class Ride {
         }
 
         // Driver cannot accept their own ride (if they were somehow a rider too)
-        if (this.riderId.equals(driverId)) {
+        if (this.rider.getId().equals(driverId)) {
             return false;
         }
 
@@ -157,15 +160,15 @@ public class Ride {
     /**
      * Business logic: Accept this ride by a driver
      */
-    public void acceptRide(String driverId) {
-        if (driverId == null || driverId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Driver ID cannot be null or empty");
+    public void acceptRide(Driver driver) {
+        if (driver == null) {
+            throw new IllegalArgumentException("Driver cannot be null");
         }
 
         // Validate state transition
         status.validateTransition(RideStatus.ACCEPTED);
 
-        this.driverId = driverId;
+        this.driver = driver;
         this.status = RideStatus.ACCEPTED;
     }
 
@@ -263,12 +266,20 @@ public class Ride {
         return status;
     }
 
+    public Rider getRider() {
+        return rider;
+    }
+
+    public Driver getDriver() {
+        return driver;
+    }
+
     public String getRiderId() {
-        return riderId;
+        return rider.getId();
     }
 
     public String getDriverId() {
-        return driverId;
+        return driver != null ? driver.getId() : null;
     }
 
     // Formatted getters for display

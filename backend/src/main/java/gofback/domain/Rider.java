@@ -1,6 +1,9 @@
 package gofback.domain;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Rich Domain Object representing a Rider (User who requests rides).
@@ -13,6 +16,7 @@ public class Rider extends User {
     // Rider-specific attributes
     private int totalRidesCount;        // Calculated field
     private BigDecimal totalSpent;      // Calculated field
+    private List<Ride> rideHistory;     // 1-to-many association back to rides
 
     /**
      * Constructor for new rider registration
@@ -21,6 +25,7 @@ public class Rider extends User {
         super(id, name, email, password, "rider");
         this.totalRidesCount = 0;
         this.totalSpent = BigDecimal.ZERO;
+        this.rideHistory = new ArrayList<>();
 
         validateRider();
     }
@@ -32,6 +37,7 @@ public class Rider extends User {
         super(id, name, email, password, "rider");
         this.totalRidesCount = totalRidesCount;
         this.totalSpent = totalSpent != null ? totalSpent : BigDecimal.ZERO;
+        this.rideHistory = new ArrayList<>();
 
         validateRider();
     }
@@ -85,6 +91,24 @@ public class Rider extends User {
         }
 
         validateRider(); // Re-validate after updates
+    }
+
+    public void attachRideHistory(List<Ride> rides) {
+        this.rideHistory = rides != null ? new ArrayList<>(rides) : new ArrayList<>();
+    }
+
+    public void addRide(Ride ride) {
+        if (ride == null) {
+            throw new IllegalArgumentException("Ride cannot be null");
+        }
+        if (!ride.getRiderId().equals(getId())) {
+            throw new IllegalArgumentException("Ride does not belong to this rider");
+        }
+        this.rideHistory.add(ride);
+    }
+
+    public List<Ride> getRideHistory() {
+        return Collections.unmodifiableList(rideHistory);
     }
 
 
