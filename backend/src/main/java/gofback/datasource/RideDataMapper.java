@@ -10,8 +10,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import gofback.domain.Driver;
 import gofback.domain.Ride;
 import gofback.domain.RideStatus;
+import gofback.domain.Rider;
 import gofback.jdbc.Connector;
 
 /**
@@ -19,6 +21,18 @@ import gofback.jdbc.Connector;
  * Implements Data Mapper pattern with explicit object-relational mapping.
  */
 public class RideDataMapper {
+
+    private final RiderDataMapper riderDataMapper;
+    private final DriverDataMapper driverDataMapper;
+
+    public RideDataMapper() {
+        this(new RiderDataMapper(), new DriverDataMapper());
+    }
+
+    public RideDataMapper(RiderDataMapper riderDataMapper, DriverDataMapper driverDataMapper) {
+        this.riderDataMapper = riderDataMapper;
+        this.driverDataMapper = driverDataMapper;
+    }
 
     /**
      * Save a new ride to the database
@@ -271,8 +285,20 @@ public class RideDataMapper {
         RideStatus status = RideStatus.valueOf(rs.getString("status"));
         String driverId = rs.getString("driver_id"); // Can be null
 
-        return new Ride(id, riderId, pickupPostcode, destinationPostcode,
-                       fareEstimate, requestedAt, status, driverId);
+        Rider rider = riderDataMapper.findById(riderId);
+        if (rider == null) {
+            throw new IllegalStateException("Rider not found for ride_id=" + id);
+        }
+
+        Driver driver = null;
+        if (driverId != null) {
+            driver = driverDataMapper.findById(driverId);
+        }
+
+        Ride ride = new Ride(id, rider, pickupPostcode, destinationPostcode,
+                       fareEstimate, requestedAt, status, driver);
+        rider.addRide(ride);
+        return ride;
     }
 
     /**

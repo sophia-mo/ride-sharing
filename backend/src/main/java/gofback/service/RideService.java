@@ -1,6 +1,8 @@
 package gofback.service;
 
+import gofback.datasource.DriverDataMapper;
 import gofback.datasource.RideDataMapper;
+import gofback.datasource.RiderDataMapper;
 import gofback.domain.*;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
@@ -21,18 +23,38 @@ public class RideService {
     private final RideDataMapper rideDataMapper;
     private final DriverAvailabilityService availabilityService;
     private final FareCalculator fareCalculator;
+    private final RiderDataMapper riderDataMapper;
+    private final DriverDataMapper driverDataMapper;
 
     public RideService() {
-        this.rideDataMapper = new RideDataMapper();
-        this.availabilityService = new DriverAvailabilityService();
-        this.fareCalculator = new FareCalculator();
+        this(new RiderDataMapper(), new DriverDataMapper());
+    }
+
+    public RideService(RiderDataMapper riderDataMapper, DriverDataMapper driverDataMapper) {
+        this(new RideDataMapper(riderDataMapper, driverDataMapper),
+             new DriverAvailabilityService(),
+             new FareCalculator(),
+             riderDataMapper,
+             driverDataMapper);
     }
 
     // Constructor for testing with dependency injection
-    public RideService(RideDataMapper rideDataMapper, DriverAvailabilityService availabilityService, FareCalculator fareCalculator) {
+    public RideService(RideDataMapper rideDataMapper,
+                       DriverAvailabilityService availabilityService,
+                       FareCalculator fareCalculator) {
+        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper());
+    }
+
+    public RideService(RideDataMapper rideDataMapper,
+                       DriverAvailabilityService availabilityService,
+                       FareCalculator fareCalculator,
+                       RiderDataMapper riderDataMapper,
+                       DriverDataMapper driverDataMapper) {
         this.rideDataMapper = rideDataMapper;
         this.availabilityService = availabilityService;
         this.fareCalculator = fareCalculator;
+        this.riderDataMapper = riderDataMapper;
+        this.driverDataMapper = driverDataMapper;
     }
 
     /**
@@ -53,11 +75,18 @@ public class RideService {
             }
 
 
+            // Ensure rider exists before proceeding
+            Rider rider = riderDataMapper.findById(riderId);
+            if (rider == null) {
+                return ServiceResult.failure("Rider not found");
+            }
+
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
 
             // Create ride domain object (includes validation)
-            Ride ride = new Ride(riderId, pickupPostcode, destinationPostcode, fareEstimate);
+            Ride ride = new Ride(rider, pickupPostcode, destinationPostcode, fareEstimate);
+            rider.addRide(ride);
 
             // Save to database
             boolean saved = rideDataMapper.save(ride);
@@ -96,11 +125,18 @@ public class RideService {
             }
 
 
+            // Ensure rider exists before proceeding
+            Rider rider = riderDataMapper.findById(riderId);
+            if (rider == null) {
+                return ServiceResult.failure("Rider not found");
+            }
+
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
 
             // Create scheduled ride domain object (includes validation for scheduled time)
-            Ride ride = new Ride(riderId, pickupPostcode, destinationPostcode, fareEstimate, scheduledTime);
+            Ride ride = new Ride(rider, pickupPostcode, destinationPostcode, fareEstimate, scheduledTime);
+            rider.addRide(ride);
 
             // Save to database
             boolean saved = rideDataMapper.save(ride);
@@ -194,6 +230,11 @@ public class RideService {
 
             List<DriverAvailability> availabilities = availabilityResult.getData();
 
+            Driver driver = driverDataMapper.findById(driverId);
+            if (driver == null) {
+                return ServiceResult.failure("Driver not found");
+            }
+
             // Business logic validation through domain model
             if (!ride.canBeAcceptedBy(driverId, availabilities)) {
                 if (!availabilities.isEmpty() && !ride.isWithinAvailabilityWindow(availabilities)) {
@@ -204,7 +245,7 @@ public class RideService {
             }
 
             // Accept the ride (domain model handles status transition validation)
-            ride.acceptRide(driverId);
+            ride.acceptRide(driver);
 
             // Update in database
             boolean updated = rideDataMapper.update(ride);
