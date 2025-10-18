@@ -13,6 +13,7 @@ import {
   Spinner,
   Portal,
   DialogRoot,
+  DialogBackdrop,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -498,6 +499,7 @@ const DriverViewRidesPage = () => {
 
       {/* Error Dialog */}
       <DialogRoot open={errorDialog.open} onOpenChange={(e) => setErrorDialog({ open: e.open, message: '' })}>
+        <DialogBackdrop />
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Error</DialogTitle>
@@ -515,6 +517,7 @@ const DriverViewRidesPage = () => {
 
       {/* Success Dialog */}
       <DialogRoot open={successDialog.open} onOpenChange={(e) => setSuccessDialog({ open: e.open, message: '', title: '' })}>
+        <DialogBackdrop />
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{successDialog.title}</DialogTitle>
