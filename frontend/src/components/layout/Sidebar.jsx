@@ -30,8 +30,8 @@ const Sidebar = () => {
         { label: 'Dashboard', path: '/driver' },
         { label: 'Availability', path: '/driver/availability' },
         { label: 'Rides', path: '/driver/rides' },
+        { label: 'Ride History', path: '/driver/completed-rides' },
         { label: 'Wallet', path: '/wallet' },
-        // { label: 'Debug Availability', path: '/driver/debug-availability' }
       ];
     }
 
@@ -39,6 +39,7 @@ const Sidebar = () => {
       return [
         { label: 'Dashboard', path: '/rider' },
         { label: 'Request Ride', path: '/rider/request' },
+        { label: 'Ride History', path: '/rider/ride-history' },
         { label: 'Wallet', path: '/wallet' }
       ];
     }

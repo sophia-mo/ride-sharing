@@ -188,9 +188,10 @@ public class Ride {
 
     /**
      * Business logic: Check if ride can be cancelled
+     * Rides can be cancelled if REQUESTED or ACCEPTED (but not yet ENROUTE)
      */
     public boolean canBeCancelled() {
-        return status == RideStatus.REQUESTED;
+        return status == RideStatus.REQUESTED || status == RideStatus.ACCEPTED;
     }
 
     /**

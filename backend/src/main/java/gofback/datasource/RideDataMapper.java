@@ -193,22 +193,24 @@ public class RideDataMapper {
 
     /**
      * Update ride status only (optimized for status changes)
+     * Includes concurrency control - validates current status before updating
+     * @return number of rows affected (0 if status already changed)
      */
-    public boolean updateRideStatus(String rideId, RideStatus newStatus) {
-        String sql = "UPDATE ride SET status = ? WHERE id = ?";
+    public int updateRideStatus(String rideId, RideStatus currentStatus, RideStatus newStatus) {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status = ?";
 
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, newStatus.name());
             stmt.setString(2, rideId);
+            stmt.setString(3, currentStatus.name());
 
-            int result = stmt.executeUpdate();
-            return result > 0;
+            return stmt.executeUpdate();
 
         } catch (SQLException e) {
             System.err.println("Error updating ride status: " + e.getMessage());
-            return false;
+            return 0;
         }
     }
 
@@ -232,6 +234,30 @@ public class RideDataMapper {
         } catch (SQLException e) {
             System.err.println("Error accepting ride: " + e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * Cancel a ride if it's in REQUESTED or ACCEPTED status
+     * Includes concurrency control - only cancels if ride is still pending
+     * @return number of rows affected (0 if ride status changed or already enroute)
+     */
+    public int cancelRideIfPending(String rideId) {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status IN (?, ?)";
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, RideStatus.CANCELLED.name());
+            stmt.setString(2, rideId);
+            stmt.setString(3, RideStatus.REQUESTED.name());
+            stmt.setString(4, RideStatus.ACCEPTED.name());
+
+            return stmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Error cancelling ride: " + e.getMessage());
+            return 0;
         }
     }
 
