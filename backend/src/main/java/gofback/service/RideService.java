@@ -454,4 +454,98 @@ public class RideService {
         }
     }
 
+    /**
+     * Complete a ride (Driver completes the ride)
+     * Business rules:
+     * - Set the status of the ride to COMPLETED
+     * - Deduct the ride's fare from the rider's wallet
+     * - Credit the fare to the driver's wallet
+     * - Create a payment record that includes the amount, the ride reference, and the time when the payment took place
+     */
+    public ServiceResult<Payment> completeRide(String rideId) {
+        try {
+            if (rideId == null || rideId.trim().isEmpty()) {
+                return ServiceResult.failure("Ride ID cannot be empty");
+            }
+
+            // Get the ride
+            Ride ride = rideDataMapper.findById(rideId);
+            if (ride == null) {
+                return ServiceResult.failure("Ride not found");
+            }
+
+            // Validate ride status - must be ENROUTE to complete
+            if (ride.getStatus() != RideStatus.ENROUTE) {
+                return ServiceResult.failure("Ride must be in ENROUTE status to be completed. Current status: " + ride.getStatus().getDisplayName());
+            }
+
+            // Validate that ride has a driver assigned
+            if (ride.getDriver() == null) {
+                return ServiceResult.failure("Ride has no driver assigned");
+            }
+
+            String riderId = ride.getRiderId();
+            String driverId = ride.getDriverId();
+            BigDecimal fareAmount = ride.getFareEstimate();
+            String currency = "AUD";
+
+            // Initialize services
+            WalletService walletService = new WalletService();
+            PaymentService paymentService = new PaymentService();
+
+            // 1. Check if rider has sufficient funds
+            ServiceResult<Boolean> sufficientFundsResult = walletService.hasSufficientFunds(riderId, fareAmount);
+            if (!sufficientFundsResult.isSuccess()) {
+                return ServiceResult.failure("Error checking rider's wallet: " + sufficientFundsResult.getMessage());
+            }
+            if (!sufficientFundsResult.getData()) {
+                return ServiceResult.failure("Rider has insufficient funds to complete the ride. Required: " + currency + " " + fareAmount);
+            }
+
+            // 2. Deduct fare from rider's wallet
+            ServiceResult<Wallet> deductResult = walletService.deductFunds(riderId, fareAmount);
+            if (!deductResult.isSuccess()) {
+                return ServiceResult.failure("Failed to deduct fare from rider's wallet: " + deductResult.getMessage());
+            }
+
+            // 3. Credit fare to driver's wallet
+            ServiceResult<Wallet> creditResult = walletService.creditFunds(driverId, fareAmount);
+            if (!creditResult.isSuccess()) {
+                // Rollback: refund the rider
+                walletService.creditFunds(riderId, fareAmount);
+                return ServiceResult.failure("Failed to credit fare to driver's wallet: " + creditResult.getMessage());
+            }
+
+            // 4. Update ride status to COMPLETED
+            ride.updateStatus(RideStatus.COMPLETED);
+            boolean rideUpdated = rideDataMapper.update(ride);
+            if (!rideUpdated) {
+                // Rollback: refund rider and deduct from driver
+                walletService.creditFunds(riderId, fareAmount);
+                walletService.deductFunds(driverId, fareAmount);
+                return ServiceResult.failure("Failed to update ride status to COMPLETED");
+            }
+
+            // 5. Create payment record
+            ServiceResult<Payment> paymentResult = paymentService.createPayment(fareAmount, currency, rideId);
+            if (!paymentResult.isSuccess()) {
+                // Note: At this point, wallets have been updated and ride is completed
+                // Payment record creation failure is logged but not rolled back
+                // Consider implementing a proper transaction management system
+                System.err.println("Warning: Ride completed but payment record creation failed: " + paymentResult.getMessage());
+                return ServiceResult.failure("Ride completed but payment record creation failed: " + paymentResult.getMessage());
+            }
+
+            Payment payment = paymentResult.getData();
+            return ServiceResult.success(payment,
+                String.format("Ride completed successfully. Fare of %s %.2f deducted from rider and credited to driver.",
+                    currency, fareAmount));
+
+        } catch (IllegalStateException e) {
+            return ServiceResult.failure("Cannot complete ride: " + e.getMessage());
+        } catch (Exception e) {
+            return ServiceResult.failure("Unexpected error completing ride: " + e.getMessage());
+        }
+    }
+
 }

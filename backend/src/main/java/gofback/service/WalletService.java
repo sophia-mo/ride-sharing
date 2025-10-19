@@ -251,4 +251,42 @@ public class WalletService {
             return ServiceResult.failure("Error checking permissions: " + e.getMessage());
         }
     }
+
+    /**
+     * Credit funds to wallet (for internal system use, e.g., payment processing)
+     * This method bypasses role restrictions and can be used to credit both riders and drivers
+     */
+    public ServiceResult<Wallet> creditFunds(String userId, BigDecimal amount) {
+        try {
+            if (userId == null || userId.trim().isEmpty()) {
+                return ServiceResult.failure("User ID cannot be empty");
+            }
+            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                return ServiceResult.failure("Amount must be positive");
+            }
+
+            // Get existing wallet
+            Wallet wallet = walletDataMapper.findByUserId(userId);
+            if (wallet == null) {
+                return ServiceResult.failure("Wallet not found for user");
+            }
+
+            // Add funds using domain model business logic
+            wallet.addFunds(amount);
+
+            // Update in database
+            boolean updated = walletDataMapper.updateBalance(userId, wallet.getBalance());
+            if (updated) {
+                return ServiceResult.success(wallet,
+                    String.format("Successfully credited %s to wallet", wallet.getCurrency() + " " + amount));
+            } else {
+                return ServiceResult.failure("Failed to update wallet balance");
+            }
+
+        } catch (IllegalArgumentException e) {
+            return ServiceResult.failure("Invalid input: " + e.getMessage());
+        } catch (Exception e) {
+            return ServiceResult.failure("Error crediting funds: " + e.getMessage());
+        }
+    }
 }
