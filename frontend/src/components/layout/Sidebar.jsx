@@ -31,6 +31,7 @@ const Sidebar = () => {
         { label: 'Availability', path: '/driver/availability' },
         { label: 'Rides', path: '/driver/rides' },
         { label: 'Completed Rides', path: '/driver/completed-rides' },
+        { label: 'Wallet', path: '/wallet' },
         // { label: 'Debug Availability', path: '/driver/debug-availability' }
       ];
     }
@@ -38,7 +39,8 @@ const Sidebar = () => {
     if (userRole === 'rider') {
       return [
         { label: 'Dashboard', path: '/rider' },
-        { label: 'Request Ride', path: '/rider/request' }
+        { label: 'Request Ride', path: '/rider/request' },
+        { label: 'Wallet', path: '/wallet' }
       ];
     }
 
@@ -98,7 +100,6 @@ const Sidebar = () => {
     <Box
       w={isSidebarOpen ? "250px" : "0"}
       borderRight="1px"
-      transition="width 0.3s ease"
       overflow="hidden"
       h="calc(100vh - 60px)"
       position="fixed"

@@ -11,6 +11,7 @@ import DriverAvailabilityPage from './pages/DriverAvailabilityPage';
 import DriverViewRidesPage from './pages/DriverViewRidesPage';
 import DriverCompletedRidesPage from './pages/DriverCompletedRidesPage';
 import RideAcceptedPage from './pages/RideAcceptedPage';
+import WalletPage from './pages/WalletPage';
 import useAppStore from './store/useAppStore';
 
 function App() {
@@ -131,6 +132,16 @@ function App() {
               element={
                 isAuthenticated && userRole === 'driver' ? (
                   <RideAcceptedPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/wallet"
+              element={
+                isAuthenticated ? (
+                  <WalletPage />
                 ) : (
                   <Navigate to="/" replace />
                 )
