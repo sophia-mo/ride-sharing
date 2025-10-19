@@ -282,7 +282,7 @@ const RiderRequestRidePage = () => {
       case 'REQUESTED': return 'orange.500';
       case 'ACCEPTED': return 'green.500';
       case 'ENROUTE': return 'blue.500';
-      case 'COMPLETED': return 'green.600';
+      case 'COMPLETED': return 'purple.500';
       case 'CANCELLED': return 'red.500';
       default: return 'gray.500';
     }
