@@ -28,6 +28,7 @@ public class RideService {
     private final FareCalculator fareCalculator;
     private final RiderDataMapper riderDataMapper;
     private final DriverDataMapper driverDataMapper;
+    private final WalletService walletService;
 
     public RideService() {
         this(new RiderDataMapper(), new DriverDataMapper());
@@ -38,14 +39,15 @@ public class RideService {
              new DriverAvailabilityService(),
              new FareCalculator(),
              riderDataMapper,
-             driverDataMapper);
+             driverDataMapper,
+             new WalletService());
     }
 
     // Constructor for testing with dependency injection
     public RideService(RideDataMapper rideDataMapper,
                        DriverAvailabilityService availabilityService,
                        FareCalculator fareCalculator) {
-        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper());
+        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper(), new WalletService());
     }
 
     public RideService(RideDataMapper rideDataMapper,
@@ -53,16 +55,28 @@ public class RideService {
                        FareCalculator fareCalculator,
                        RiderDataMapper riderDataMapper,
                        DriverDataMapper driverDataMapper) {
+        this(rideDataMapper, availabilityService, fareCalculator, riderDataMapper, driverDataMapper, new WalletService());
+    }
+
+    public RideService(RideDataMapper rideDataMapper,
+                       DriverAvailabilityService availabilityService,
+                       FareCalculator fareCalculator,
+                       RiderDataMapper riderDataMapper,
+                       DriverDataMapper driverDataMapper,
+                       WalletService walletService) {
         this.rideDataMapper = rideDataMapper;
         this.availabilityService = availabilityService;
         this.fareCalculator = fareCalculator;
         this.riderDataMapper = riderDataMapper;
         this.driverDataMapper = driverDataMapper;
+        this.walletService = walletService;
     }
 
     /**
      * Request a new ride (Requirement 8: Request Ride - Rider)
      * Business rules:
+     * - Rider cannot have any active rides (REQUESTED, ACCEPTED, ENROUTE)
+     * - Rider must have sufficient wallet balance for the fare
      * - Calculate fare based on pickup and destination
      * - Validate postcode formats
      * - Create ride with REQUESTED status
@@ -84,8 +98,22 @@ public class RideService {
                 return ServiceResult.failure("Rider not found");
             }
 
+            // Business Rule 1: Check if rider has any active rides
+            if (rideDataMapper.hasActiveRides(riderId)) {
+                return ServiceResult.failure("You already have an active ride. Please complete or cancel it before requesting a new one.");
+            }
+
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
+
+            // Business Rule 2: Check if rider has sufficient wallet balance
+            ServiceResult<Boolean> balanceCheck = walletService.hasSufficientFunds(riderId, fareEstimate);
+            if (!balanceCheck.isSuccess()) {
+                return ServiceResult.failure("Error checking wallet balance: " + balanceCheck.getMessage());
+            }
+            if (!balanceCheck.getData()) {
+                return ServiceResult.failure("Insufficient wallet balance. Please add funds before requesting a ride.");
+            }
 
             // Create ride domain object (includes validation)
             Ride ride = new Ride(rider, pickupPostcode, destinationPostcode, fareEstimate);
@@ -109,6 +137,8 @@ public class RideService {
     /**
      * Request a scheduled ride (Enhanced version with custom time)
      * Business rules:
+     * - Rider cannot have any active rides (REQUESTED, ACCEPTED, ENROUTE)
+     * - Rider must have sufficient wallet balance for the fare
      * - Calculate fare based on pickup and destination
      * - Validate postcode formats
      * - Validate scheduled time (must be future, within limits)
@@ -134,8 +164,22 @@ public class RideService {
                 return ServiceResult.failure("Rider not found");
             }
 
+            // Business Rule 1: Check if rider has any active rides
+            if (rideDataMapper.hasActiveRides(riderId)) {
+                return ServiceResult.failure("You already have an active ride. Please complete or cancel it before requesting a new one.");
+            }
+
             // Calculate fare using business rules
             BigDecimal fareEstimate = fareCalculator.calculateFare(pickupPostcode, destinationPostcode);
+
+            // Business Rule 2: Check if rider has sufficient wallet balance
+            ServiceResult<Boolean> balanceCheck = walletService.hasSufficientFunds(riderId, fareEstimate);
+            if (!balanceCheck.isSuccess()) {
+                return ServiceResult.failure("Error checking wallet balance: " + balanceCheck.getMessage());
+            }
+            if (!balanceCheck.getData()) {
+                return ServiceResult.failure("Insufficient wallet balance. Please add funds before requesting a ride.");
+            }
 
             // Create scheduled ride domain object (includes validation for scheduled time)
             Ride ride = new Ride(rider, pickupPostcode, destinationPostcode, fareEstimate, scheduledTime);
