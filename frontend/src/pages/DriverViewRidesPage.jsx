@@ -345,10 +345,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>
@@ -408,10 +408,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration || 'N/A'} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>
@@ -471,10 +471,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration || 'N/A'} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>

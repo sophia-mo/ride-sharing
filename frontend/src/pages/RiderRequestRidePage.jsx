@@ -436,15 +436,6 @@ const RiderRequestRidePage = () => {
 
                       <HStack>
                         <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                          Duration:
-                        </Text>
-                        <Text fontSize="sm">
-                          ~{ride.estimatedDuration} minutes
-                        </Text>
-                      </HStack>
-
-                      <HStack>
-                        <Text fontSize="sm" fontWeight="medium" color="gray.600">
                           Status:
                         </Text>
                         <Text
@@ -457,13 +448,13 @@ const RiderRequestRidePage = () => {
                         </Text>
                       </HStack>
 
-                      {ride.driverId && (
+                      {ride.driverName && (
                         <HStack>
                           <Text fontSize="sm" fontWeight="medium" color="gray.600">
                             Driver:
                           </Text>
                           <Text fontSize="sm">
-                            {ride.driverId}
+                            {ride.driverName}
                           </Text>
                         </HStack>
                       )}

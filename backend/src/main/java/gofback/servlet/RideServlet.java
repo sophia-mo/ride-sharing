@@ -413,7 +413,7 @@ public class RideServlet extends HttpServlet {
                 "{\"id\":\"%s\",\"pickupPostcode\":\"%s\",\"destinationPostcode\":\"%s\"," +
                 "\"fareEstimate\":%.2f,\"requestedAt\":\"%s\",\"status\":\"%s\"," +
                 "\"riderId\":\"%s\",\"riderName\":\"%s\",\"driverId\":\"%s\",\"driverName\":\"%s\"," +
-                "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\",\"estimatedDuration\":%d}",
+                "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\"}",
                 escapeJson(ride.getId()),
                 escapeJson(ride.getPickupPostcode()),
                 escapeJson(ride.getDestinationPostcode()),
@@ -425,8 +425,7 @@ public class RideServlet extends HttpServlet {
                 escapeJson(ride.getDriverId()),
                 escapeJson(driverName),
                 escapeJson(ride.getFormattedFare()),
-                escapeJson(ride.getFormattedRequestTime()),
-                ride.getEstimatedDurationMinutes()
+                escapeJson(ride.getFormattedRequestTime())
             );
         } else if (obj instanceof Payment) {
             Payment payment = (Payment) obj;
