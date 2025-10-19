@@ -246,6 +246,21 @@ public class RideDataMapper {
     }
 
     /**
+     * Update ride status using provided connection (for transaction support)
+     */
+    public int updateRideStatus(String rideId, RideStatus currentStatus, RideStatus newStatus, Connection conn) throws SQLException {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newStatus.name());
+            stmt.setString(2, rideId);
+            stmt.setString(3, currentStatus.name());
+
+            return stmt.executeUpdate();
+        }
+    }
+
+    /**
      * Assign driver to ride and update status to ACCEPTED
      */
     public boolean acceptRide(String rideId, String driverId) {

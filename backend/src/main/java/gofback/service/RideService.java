@@ -4,13 +4,18 @@ import gofback.concurrency.ConcurrencyException;
 import gofback.concurrency.LockConfiguration;
 import gofback.concurrency.LockManager;
 import gofback.datasource.DriverDataMapper;
+import gofback.datasource.PaymentRecordDataMapper;
 import gofback.datasource.RideDataMapper;
 import gofback.datasource.RiderDataMapper;
+import gofback.datasource.WalletDataMapper;
 import gofback.domain.*;
+import gofback.jdbc.Connector;
 import gofback.service.DriverAvailabilityService;
 import gofback.service.ServiceResult;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -29,6 +34,8 @@ public class RideService {
     private final RiderDataMapper riderDataMapper;
     private final DriverDataMapper driverDataMapper;
     private final WalletService walletService;
+    private final WalletDataMapper walletDataMapper;
+    private final PaymentRecordDataMapper paymentRecordDataMapper;
 
     public RideService() {
         this(new RiderDataMapper(), new DriverDataMapper());
@@ -40,14 +47,16 @@ public class RideService {
              new FareCalculator(),
              riderDataMapper,
              driverDataMapper,
-             new WalletService());
+             new WalletService(),
+             new WalletDataMapper(),
+             new PaymentRecordDataMapper());
     }
 
     // Constructor for testing with dependency injection
     public RideService(RideDataMapper rideDataMapper,
                        DriverAvailabilityService availabilityService,
                        FareCalculator fareCalculator) {
-        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper(), new WalletService());
+        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper(), new WalletService(), new WalletDataMapper(), new PaymentRecordDataMapper());
     }
 
     public RideService(RideDataMapper rideDataMapper,
@@ -55,7 +64,7 @@ public class RideService {
                        FareCalculator fareCalculator,
                        RiderDataMapper riderDataMapper,
                        DriverDataMapper driverDataMapper) {
-        this(rideDataMapper, availabilityService, fareCalculator, riderDataMapper, driverDataMapper, new WalletService());
+        this(rideDataMapper, availabilityService, fareCalculator, riderDataMapper, driverDataMapper, new WalletService(), new WalletDataMapper(), new PaymentRecordDataMapper());
     }
 
     public RideService(RideDataMapper rideDataMapper,
@@ -63,13 +72,17 @@ public class RideService {
                        FareCalculator fareCalculator,
                        RiderDataMapper riderDataMapper,
                        DriverDataMapper driverDataMapper,
-                       WalletService walletService) {
+                       WalletService walletService,
+                       WalletDataMapper walletDataMapper,
+                       PaymentRecordDataMapper paymentRecordDataMapper) {
         this.rideDataMapper = rideDataMapper;
         this.availabilityService = availabilityService;
         this.fareCalculator = fareCalculator;
         this.riderDataMapper = riderDataMapper;
         this.driverDataMapper = driverDataMapper;
         this.walletService = walletService;
+        this.walletDataMapper = walletDataMapper;
+        this.paymentRecordDataMapper = paymentRecordDataMapper;
     }
 
     /**
@@ -564,6 +577,160 @@ public class RideService {
 
         } catch (Exception e) {
             return ServiceResult.failure("Error checking driver availability: " + e.getMessage());
+        }
+    }
+
+    /**
+     * @ a ride (Requirement 7: Complete Ride - Driver)
+     * ACID Transaction that performs:
+     * 1. Update ride status to COMPLETED
+     * 2. Deduct fare from rider's wallet
+     * 3. Credit fare to driver's wallet
+     * 4. Create payment record
+     *
+     * All operations succeed or all roll back.
+     */
+    public ServiceResult<Ride> completeRide(String rideId) {
+        if (rideId == null || rideId.trim().isEmpty()) {
+            return ServiceResult.failure("Ride ID cannot be empty");
+        }
+
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
+        try {
+            // Acquire lock on ride
+            lockManager.acquireLockWithTimeout(
+                rideId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
+
+            try {
+                // Get the ride
+                Ride ride = rideDataMapper.findById(rideId);
+                if (ride == null) {
+                    return ServiceResult.failure("Ride not found");
+                }
+
+                // Validate ride is in ENROUTE status
+                if (ride.getStatus() != RideStatus.ENROUTE) {
+                    return ServiceResult.failure("Ride must be in ENROUTE status to complete. Current status: " + ride.getStatus().getDisplayName());
+                }
+
+                String riderId = ride.getRiderId();
+                String driverId = ride.getDriverId();
+                BigDecimal fareAmount = ride.getFareEstimate();
+
+                // Acquire locks on both wallets to prevent concurrent modifications
+                lockManager.acquireLockWithTimeout("wallet:" + riderId, lockOwner, LockConfiguration.LOCK_TIMEOUT_MS, LockConfiguration.MAX_RETRY_ATTEMPTS);
+                try {
+                    lockManager.acquireLockWithTimeout("wallet:" + driverId, lockOwner, LockConfiguration.LOCK_TIMEOUT_MS, LockConfiguration.MAX_RETRY_ATTEMPTS);
+                    try {
+                        // Start database transaction
+                        Connection conn = null;
+                        try {
+                            conn = Connector.getConnection();
+                            conn.setAutoCommit(false); // Begin transaction
+
+                            // Step 1: Update ride status to COMPLETED
+                            int rowsUpdated = rideDataMapper.updateRideStatus(rideId, RideStatus.ENROUTE, RideStatus.COMPLETED, conn);
+                            if (rowsUpdated == 0) {
+                                conn.rollback();
+                                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
+                            }
+
+                            // Step 2: Get rider wallet and validate funds
+                            Wallet riderWallet = walletDataMapper.findByUserId(riderId);
+                            if (riderWallet == null) {
+                                conn.rollback();
+                                return ServiceResult.failure("Rider wallet not found");
+                            }
+                            if (!riderWallet.hasSufficientFunds(fareAmount)) {
+                                conn.rollback();
+                                return ServiceResult.failure("Rider has insufficient funds to complete payment");
+                            }
+
+                            // Step 3: Get driver wallet
+                            Wallet driverWallet = walletDataMapper.findByUserId(driverId);
+                            if (driverWallet == null) {
+                                conn.rollback();
+                                return ServiceResult.failure("Driver wallet not found");
+                            }
+
+                            // Step 4: Deduct from rider wallet
+                            boolean deducted = riderWallet.deductFunds(fareAmount);
+                            if (!deducted) {
+                                conn.rollback();
+                                return ServiceResult.failure("Failed to deduct funds from rider wallet");
+                            }
+                            boolean riderUpdated = walletDataMapper.updateBalance(riderId, riderWallet.getBalance(), conn);
+                            if (!riderUpdated) {
+                                conn.rollback();
+                                return ServiceResult.failure("Failed to update rider wallet balance");
+                            }
+
+                            // Step 5: Credit to driver wallet
+                            driverWallet.addFunds(fareAmount);
+                            boolean driverUpdated = walletDataMapper.updateBalance(driverId, driverWallet.getBalance(), conn);
+                            if (!driverUpdated) {
+                                conn.rollback();
+                                return ServiceResult.failure("Failed to update driver wallet balance");
+                            }
+
+                            // Step 6: Create payment record
+                            PaymentRecord paymentRecord = new PaymentRecord(fareAmount, riderWallet.getCurrency(), rideId);
+                            boolean paymentSaved = paymentRecordDataMapper.save(paymentRecord, conn);
+                            if (!paymentSaved) {
+                                conn.rollback();
+                                return ServiceResult.failure("Failed to create payment record");
+                            }
+
+                            // Commit transaction - all operations succeeded
+                            conn.commit();
+
+                            // Update domain model status
+                            ride.updateStatus(RideStatus.COMPLETED);
+
+                            return ServiceResult.success(ride, "Ride completed successfully. Payment of " + riderWallet.getCurrency() + " " + fareAmount + " processed.");
+
+                        } catch (SQLException e) {
+                            if (conn != null) {
+                                try {
+                                    conn.rollback();
+                                } catch (SQLException rollbackEx) {
+                                    System.err.println("Error rolling back transaction: " + rollbackEx.getMessage());
+                                }
+                            }
+                            return ServiceResult.failure("Database error during ride completion: " + e.getMessage());
+                        } finally {
+                            if (conn != null) {
+                                try {
+                                    conn.setAutoCommit(true); // Restore auto-commit
+                                    conn.close();
+                                } catch (SQLException e) {
+                                    System.err.println("Error closing connection: " + e.getMessage());
+                                }
+                            }
+                        }
+                    } finally {
+                        lockManager.releaseLock("wallet:" + driverId, lockOwner);
+                    }
+                } finally {
+                    lockManager.releaseLock("wallet:" + riderId, lockOwner);
+                }
+
+            } finally {
+                lockManager.releaseLock(rideId, lockOwner);
+            }
+
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Ride or wallet is currently being processed. Please try again.");
+        } catch (IllegalStateException e) {
+            return ServiceResult.failure("Invalid operation: " + e.getMessage());
+        } catch (Exception e) {
+            return ServiceResult.failure("Unexpected error: " + e.getMessage());
         }
     }
 

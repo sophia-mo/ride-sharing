@@ -164,14 +164,13 @@ const DriverViewRidesPage = () => {
     setIsCompleting(true);
 
     try {
-      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.UPDATE_STATUS, {
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.COMPLETE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
-          rideId: rideId,
-          status: 'COMPLETED'
+          rideId: rideId
         })
       });
 
@@ -183,7 +182,7 @@ const DriverViewRidesPage = () => {
         setSuccessDialog({
           open: true,
           title: 'Ride Completed',
-          message: 'The ride has been completed successfully!'
+          message: data.message || 'The ride has been completed successfully!'
         });
       } else {
         setErrorDialog({
