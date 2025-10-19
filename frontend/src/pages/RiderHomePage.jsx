@@ -7,7 +7,7 @@ import {
   Card,
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
-import { BiCar } from 'react-icons/bi';
+import {BiCar, BiWallet} from 'react-icons/bi';
 
 const RiderHomePage = () => {
   const navigate = useNavigate();
@@ -24,6 +24,15 @@ const RiderHomePage = () => {
             <HStack spacing={3}>
               <BiCar size={24} />
               <Text>Request a Ride</Text>
+            </HStack>
+          </Card.Body>
+        </Card.Root>
+
+        <Card.Root cursor="pointer" onClick={() => navigate('/wallet')}>
+          <Card.Body>
+            <HStack spacing={3}>
+              <BiWallet size={24} />
+              <Text>To Wallet</Text>
             </HStack>
           </Card.Body>
         </Card.Root>
