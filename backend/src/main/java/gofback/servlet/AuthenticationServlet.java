@@ -3,6 +3,7 @@ package gofback.servlet;
 import gofback.datasource.UserDataMapper;
 import gofback.datasource.RiderDataMapper;
 import gofback.datasource.DriverDataMapper;
+import gofback.datasource.WalletDataMapper;
 import gofback.domain.User;
 import gofback.domain.Rider;
 import gofback.domain.Driver;
@@ -23,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
@@ -36,6 +38,7 @@ public class AuthenticationServlet extends HttpServlet {
     private UserDataMapper userDataMapper;
     private RiderDataMapper riderDataMapper;
     private DriverDataMapper driverDataMapper;
+    private WalletDataMapper walletDataMapper;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
     private AuthenticationManager authenticationManager;
@@ -46,6 +49,7 @@ public class AuthenticationServlet extends HttpServlet {
         this.userDataMapper = new UserDataMapper();
         this.riderDataMapper = new RiderDataMapper();
         this.driverDataMapper = new DriverDataMapper();
+        this.walletDataMapper = new WalletDataMapper();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
 
@@ -234,6 +238,23 @@ public class AuthenticationServlet extends HttpServlet {
             }
 
             if (userCreated) {
+                // Create wallet for new user with initial balance of AUD 100.00
+                try {
+                    boolean walletCreated = walletDataMapper.createWalletForUser(
+                        userId,
+                        new BigDecimal("100.00"),
+                        "AUD"
+                    );
+
+                    if (!walletCreated) {
+                        // Log warning but don't fail registration if wallet creation fails
+                        System.err.println("Warning: Failed to create wallet for user " + userId);
+                    }
+                } catch (Exception e) {
+                    // Log warning but don't fail registration if wallet creation fails
+                    System.err.println("Warning: Error creating wallet for user " + userId + ": " + e.getMessage());
+                }
+
                 sendSuccessResponse(response, 201, createUserResponse(newUser), "User registered successfully");
             } else {
                 sendErrorResponse(response, 500, "Failed to register user");

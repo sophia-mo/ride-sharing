@@ -30,14 +30,17 @@ const Sidebar = () => {
         { label: 'Dashboard', path: '/driver' },
         { label: 'Availability', path: '/driver/availability' },
         { label: 'Rides', path: '/driver/rides' },
-        // { label: 'Debug Availability', path: '/driver/debug-availability' }
+        { label: 'Ride History', path: '/driver/completed-rides' },
+        { label: 'Wallet', path: '/wallet' },
       ];
     }
 
     if (userRole === 'rider') {
       return [
         { label: 'Dashboard', path: '/rider' },
-        { label: 'Request Ride', path: '/rider/request' }
+        { label: 'Request Ride', path: '/rider/request' },
+        { label: 'Ride History', path: '/rider/ride-history' },
+        { label: 'Wallet', path: '/wallet' }
       ];
     }
 
@@ -97,7 +100,6 @@ const Sidebar = () => {
     <Box
       w={isSidebarOpen ? "250px" : "0"}
       borderRight="1px"
-      transition="width 0.3s ease"
       overflow="hidden"
       h="calc(100vh - 60px)"
       position="fixed"

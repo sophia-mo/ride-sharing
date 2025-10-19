@@ -247,12 +247,12 @@ public class RideService {
             // Accept the ride (domain model handles status transition validation)
             ride.acceptRide(driver);
 
-            // Update in database
-            boolean updated = rideDataMapper.update(ride);
+            // Update in database with concurrency control
+            boolean updated = rideDataMapper.acceptRide(rideId, driverId);
             if (updated) {
                 return ServiceResult.success(ride, "Ride accepted successfully");
             } else {
-                return ServiceResult.failure("Failed to update ride status");
+                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
             }
 
         } catch (IllegalStateException e) {
@@ -264,6 +264,7 @@ public class RideService {
 
     /**
      * Update ride status (for driver workflow: ACCEPTED -> ENROUTE -> COMPLETED)
+     * Includes concurrency control to prevent race conditions
      */
     public ServiceResult<Ride> updateRideStatus(String rideId, String newStatusString) {
         try {
@@ -285,15 +286,18 @@ public class RideService {
                 return ServiceResult.failure("Ride not found");
             }
 
+            // Capture current status for concurrency control
+            RideStatus currentStatus = ride.getStatus();
+
             // Update status (domain model handles validation)
             ride.updateStatus(newStatus);
 
-            // Update in database
-            boolean updated = rideDataMapper.update(ride);
-            if (updated) {
+            // Update in database with concurrency control
+            int rowsAffected = rideDataMapper.updateRideStatus(rideId, currentStatus, newStatus);
+            if (rowsAffected > 0) {
                 return ServiceResult.success(ride, "Ride status updated to " + newStatus.getDisplayName());
             } else {
-                return ServiceResult.failure("Failed to update ride status");
+                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
             }
 
         } catch (IllegalStateException e) {
@@ -305,6 +309,7 @@ public class RideService {
 
     /**
      * Cancel a ride (for riders)
+     * Includes concurrency control to prevent cancelling rides that are already enroute
      */
     public ServiceResult<Ride> cancelRide(String rideId) {
         try {
@@ -318,15 +323,20 @@ public class RideService {
                 return ServiceResult.failure("Ride not found");
             }
 
+            // Check if ride can be cancelled (domain model validation)
+            if (!ride.canBeCancelled()) {
+                return ServiceResult.failure("Cannot cancel ride: Ride is already " + ride.getStatus().getDisplayName());
+            }
+
             // Cancel the ride (domain model handles validation)
             ride.cancelRide();
 
-            // Update in database
-            boolean updated = rideDataMapper.update(ride);
-            if (updated) {
+            // Update in database with concurrency control
+            int rowsAffected = rideDataMapper.cancelRideIfPending(rideId);
+            if (rowsAffected > 0) {
                 return ServiceResult.success(ride, "Ride cancelled successfully");
             } else {
-                return ServiceResult.failure("Failed to cancel ride");
+                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
             }
 
         } catch (IllegalStateException e) {

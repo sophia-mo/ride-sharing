@@ -42,14 +42,14 @@ public enum RideStatus {
     /**
      * Business rule: Define valid state transitions
      * REQUESTED -> ACCEPTED, CANCELLED
-     * ACCEPTED -> ENROUTE
+     * ACCEPTED -> ENROUTE, CANCELLED
      * ENROUTE -> COMPLETED
      * No transitions from COMPLETED or CANCELLED
      */
     private static Map<RideStatus, List<RideStatus>> getValidTransitions() {
         return Map.of(
             REQUESTED, Arrays.asList(ACCEPTED, CANCELLED),
-            ACCEPTED, Arrays.asList(ENROUTE),
+            ACCEPTED, Arrays.asList(ENROUTE, CANCELLED),
             ENROUTE, Arrays.asList(COMPLETED),
             COMPLETED, Arrays.asList(), // Terminal state
             CANCELLED, Arrays.asList()  // Terminal state
