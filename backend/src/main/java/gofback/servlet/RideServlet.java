@@ -1,8 +1,10 @@
 package gofback.servlet;
 
 import gofback.domain.Ride;
+import gofback.domain.RideStatus;
 import gofback.domain.Payment;
 import gofback.service.RideService;
+import gofback.service.PaymentService;
 import gofback.service.ServiceResult;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -177,7 +179,7 @@ public class RideServlet extends HttpServlet {
         ServiceResult<List<Ride>> result = rideService.getRideHistoryForRider(riderId);
 
         if (result.isSuccess()) {
-            sendSuccessResponse(response, 200, result.getData(), result.getMessage());
+            sendSuccessResponseWithPayments(response, 200, result.getData(), result.getMessage());
         } else {
             sendErrorResponse(response, 400, result.getMessage());
         }
@@ -198,7 +200,7 @@ public class RideServlet extends HttpServlet {
         ServiceResult<List<Ride>> result = rideService.getRideHistoryForDriver(driverId);
 
         if (result.isSuccess()) {
-            sendSuccessResponse(response, 200, result.getData(), result.getMessage());
+            sendSuccessResponseWithPayments(response, 200, result.getData(), result.getMessage());
         } else {
             sendErrorResponse(response, 400, result.getMessage());
         }
@@ -416,6 +418,37 @@ public class RideServlet extends HttpServlet {
     }
 
     /**
+     * Send success response with data including payment timestamps for completed rides
+     */
+    private void sendSuccessResponseWithPayments(HttpServletResponse response, int status, Object data, String message)
+            throws IOException {
+        response.setStatus(status);
+        PrintWriter out = response.getWriter();
+
+        out.print("{");
+        out.print("\"success\": true,");
+        out.print("\"message\": \"" + escapeJson(message) + "\"");
+
+        if (data != null) {
+            out.print(",\"data\": ");
+            if (data instanceof List) {
+                List<?> list = (List<?>) data;
+                out.print("[");
+                for (int i = 0; i < list.size(); i++) {
+                    if (i > 0) out.print(",");
+                    out.print(rideToJsonWithPayment(list.get(i)));
+                }
+                out.print("]");
+            } else {
+                out.print(rideToJsonWithPayment(data));
+            }
+        }
+
+        out.print("}");
+        out.flush();
+    }
+
+    /**
      * Send error response
      */
     private void sendErrorResponse(HttpServletResponse response, int status, String message)
@@ -477,6 +510,60 @@ public class RideServlet extends HttpServlet {
             return String.format("%.2f", amount);
         }
         return "\"" + escapeJson(obj.toString()) + "\"";
+    }
+
+    /**
+     * Convert Ride to JSON with payment timestamp (for ride history)
+     */
+    private String rideToJsonWithPayment(Object obj) {
+        if (!(obj instanceof Ride)) {
+            return objectToJson(obj);
+        }
+
+        Ride ride = (Ride) obj;
+        // Get rider and driver names
+        String riderName = ride.getRider() != null ? ride.getRider().getName() : "";
+        String driverName = ride.getDriver() != null ? ride.getDriver().getName() : "";
+
+        // Get payment timestamp if ride is completed
+        String paymentTimestamp = "";
+        String formattedPaymentTime = "";
+        if (ride.getStatus() == RideStatus.COMPLETED) {
+            try {
+                PaymentService paymentService = new PaymentService();
+                ServiceResult<Payment> paymentResult = paymentService.getPaymentByRideId(ride.getId());
+                if (paymentResult.isSuccess()) {
+                    Payment payment = paymentResult.getData();
+                    paymentTimestamp = payment.getPaidAt().toString();
+                    formattedPaymentTime = payment.getFormattedPaidAt();
+                }
+            } catch (Exception e) {
+                // If payment not found, leave empty
+                System.err.println("Warning: Could not fetch payment for ride " + ride.getId() + ": " + e.getMessage());
+            }
+        }
+
+        return String.format(
+            "{\"id\":\"%s\",\"pickupPostcode\":\"%s\",\"destinationPostcode\":\"%s\"," +
+            "\"fareEstimate\":%.2f,\"requestedAt\":\"%s\",\"status\":\"%s\"," +
+            "\"riderId\":\"%s\",\"riderName\":\"%s\",\"driverId\":\"%s\",\"driverName\":\"%s\"," +
+            "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\"," +
+            "\"paymentTimestamp\":\"%s\",\"formattedPaymentTime\":\"%s\"}",
+            escapeJson(ride.getId()),
+            escapeJson(ride.getPickupPostcode()),
+            escapeJson(ride.getDestinationPostcode()),
+            ride.getFareEstimate(),
+            escapeJson(ride.getRequestedAt().toString()),
+            escapeJson(ride.getStatus().name()),
+            escapeJson(ride.getRiderId()),
+            escapeJson(riderName),
+            escapeJson(ride.getDriverId()),
+            escapeJson(driverName),
+            escapeJson(ride.getFormattedFare()),
+            escapeJson(ride.getFormattedRequestTime()),
+            escapeJson(paymentTimestamp),
+            escapeJson(formattedPaymentTime)
+        );
     }
 
     /**
