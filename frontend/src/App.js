@@ -128,6 +128,16 @@ function App() {
               }
             />
             <Route
+              path="/rider/ride-history"
+              element={
+                isAuthenticated && userRole === 'rider' ? (
+                  <DriverCompletedRidesPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
               path="/driver/ride-accepted"
               element={
                 isAuthenticated && userRole === 'driver' ? (

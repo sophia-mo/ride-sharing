@@ -17,18 +17,23 @@ import { API_ENDPOINTS } from '../config/api';
 
 const DriverCompletedRidesPage = () => {
   const navigate = useNavigate();
-  const { user } = useAppStore();
+  const { user, userRole } = useAppStore();
   const [isLoading, setIsLoading] = useState(true);
   const [completedRides, setCompletedRides] = useState([]);
   const [error, setError] = useState(null);
 
-  // Get driver ID from authenticated user
-  const driverId = user?.id || "driver_001";
+  // Get user ID from authenticated user
+  const userId = user?.id || (userRole === 'driver' ? "driver_001" : "rider_001");
+  const isDriver = userRole === 'driver';
 
   // Fetch completed and cancelled rides from API
   const fetchCompletedRides = async () => {
     try {
-      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.DRIVER_HISTORY(driverId));
+      const endpoint = isDriver
+        ? API_ENDPOINTS.RIDES.DRIVER_HISTORY(userId)
+        : API_ENDPOINTS.RIDES.HISTORY(userId);
+
+      const response = await authenticatedFetch(endpoint);
       const data = await response.json();
 
       if (data.success) {
@@ -67,7 +72,7 @@ const DriverCompletedRidesPage = () => {
       <VStack spacing={6} align="stretch">
         <HStack justifyContent="space-between" alignItems="center">
           <Text fontSize="2xl" fontWeight="bold">
-            Completed Rides
+            Ride History
           </Text>
         </HStack>
 
@@ -75,7 +80,7 @@ const DriverCompletedRidesPage = () => {
           <Box textAlign="center" py={8}>
             <Spinner size="lg" />
             <Text color="gray.500" mt={4}>
-              Loading completed rides...
+              Loading ride history...
             </Text>
           </Box>
         ) : error ? (
@@ -94,7 +99,7 @@ const DriverCompletedRidesPage = () => {
         ) : completedRides.length === 0 ? (
           <Box textAlign="center" py={8}>
             <Text color="gray.500" fontSize="lg">
-              No completed rides yet.
+              No ride history yet.
             </Text>
             <Text color="gray.400" mt={2}>
               Your completed and cancelled rides will appear here.
@@ -102,9 +107,9 @@ const DriverCompletedRidesPage = () => {
             <Button
               mt={4}
               colorScheme="blue"
-              onClick={() => navigate('/driver/rides')}
+              onClick={() => navigate(isDriver ? '/driver/rides' : '/rider/request')}
             >
-              View Available Rides
+              {isDriver ? 'View Available Rides' : 'Request a Ride'}
             </Button>
           </Box>
         ) : (
@@ -135,29 +140,31 @@ const DriverCompletedRidesPage = () => {
 
                         <HStack>
                           <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                            Fare:
+                            {isDriver ? 'Fare Received:' : 'Fare Paid:'}
                           </Text>
-                          <Text fontSize="sm" fontWeight="bold" color="green.600">
-                            {ride.formattedFare || `$${ride.fareEstimate}`}
-                          </Text>
-                        </HStack>
-
-                        <HStack>
-                          <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                            Duration:
-                          </Text>
-                          <Text fontSize="sm">
-                            ~{ride.estimatedDuration || 'N/A'} minutes
+                          <Text fontSize="sm" fontWeight="bold" color={ride.status === 'COMPLETED' ? (isDriver ? 'green.600' : 'red.600') : 'gray.600'}>
+                            {ride.status === 'COMPLETED' ? (ride.formattedFare || `$${ride.fareEstimate}`) : 'N/A'}
                           </Text>
                         </HStack>
 
-                        {ride.riderId && (
+                        {isDriver && ride.riderName && (
                           <HStack>
                             <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                              Rider ID:
+                              Rider:
                             </Text>
                             <Text fontSize="sm">
-                              {ride.riderId}
+                              {ride.riderName}
+                            </Text>
+                          </HStack>
+                        )}
+
+                        {!isDriver && ride.driverName && (
+                          <HStack>
+                            <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                              Driver:
+                            </Text>
+                            <Text fontSize="sm">
+                              {ride.driverName}
                             </Text>
                           </HStack>
                         )}

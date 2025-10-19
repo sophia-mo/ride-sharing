@@ -1,6 +1,7 @@
 package gofback.servlet;
 
 import gofback.domain.Ride;
+import gofback.domain.Payment;
 import gofback.service.RideService;
 import gofback.service.ServiceResult;
 import jakarta.servlet.ServletException;
@@ -404,11 +405,15 @@ public class RideServlet extends HttpServlet {
     private String objectToJson(Object obj) {
         if (obj instanceof Ride) {
             Ride ride = (Ride) obj;
+            // Get rider and driver names
+            String riderName = ride.getRider() != null ? ride.getRider().getName() : "";
+            String driverName = ride.getDriver() != null ? ride.getDriver().getName() : "";
+
             return String.format(
                 "{\"id\":\"%s\",\"pickupPostcode\":\"%s\",\"destinationPostcode\":\"%s\"," +
                 "\"fareEstimate\":%.2f,\"requestedAt\":\"%s\",\"status\":\"%s\"," +
-                "\"riderId\":\"%s\",\"driverId\":\"%s\",\"formattedFare\":\"%s\"," +
-                "\"formattedRequestTime\":\"%s\",\"estimatedDuration\":%d}",
+                "\"riderId\":\"%s\",\"riderName\":\"%s\",\"driverId\":\"%s\",\"driverName\":\"%s\"," +
+                "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\",\"estimatedDuration\":%d}",
                 escapeJson(ride.getId()),
                 escapeJson(ride.getPickupPostcode()),
                 escapeJson(ride.getDestinationPostcode()),
@@ -416,10 +421,26 @@ public class RideServlet extends HttpServlet {
                 escapeJson(ride.getRequestedAt().toString()),
                 escapeJson(ride.getStatus().name()),
                 escapeJson(ride.getRiderId()),
+                escapeJson(riderName),
                 escapeJson(ride.getDriverId()),
+                escapeJson(driverName),
                 escapeJson(ride.getFormattedFare()),
                 escapeJson(ride.getFormattedRequestTime()),
                 ride.getEstimatedDurationMinutes()
+            );
+        } else if (obj instanceof Payment) {
+            Payment payment = (Payment) obj;
+            return String.format(
+                "{\"id\":\"%s\",\"amount\":%.2f,\"currency\":\"%s\"," +
+                "\"paidAt\":\"%s\",\"rideId\":\"%s\",\"formattedAmount\":\"%s\"," +
+                "\"formattedPaidAt\":\"%s\"}",
+                escapeJson(payment.getId()),
+                payment.getAmount(),
+                escapeJson(payment.getCurrency()),
+                escapeJson(payment.getPaidAt().toString()),
+                escapeJson(payment.getRideId()),
+                escapeJson(payment.getFormattedAmount()),
+                escapeJson(payment.getFormattedPaidAt())
             );
         } else if (obj instanceof BigDecimal) {
             BigDecimal amount = (BigDecimal) obj;
