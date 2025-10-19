@@ -10,8 +10,6 @@ import gofback.datasource.RiderDataMapper;
 import gofback.datasource.WalletDataMapper;
 import gofback.domain.*;
 import gofback.jdbc.Connector;
-import gofback.service.DriverAvailabilityService;
-import gofback.service.ServiceResult;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -55,20 +53,6 @@ public class RideService {
     // Constructor for testing with dependency injection
     public RideService(RideDataMapper rideDataMapper,
                        DriverAvailabilityService availabilityService,
-                       FareCalculator fareCalculator) {
-        this(rideDataMapper, availabilityService, fareCalculator, new RiderDataMapper(), new DriverDataMapper(), new WalletService(), new WalletDataMapper(), new PaymentRecordDataMapper());
-    }
-
-    public RideService(RideDataMapper rideDataMapper,
-                       DriverAvailabilityService availabilityService,
-                       FareCalculator fareCalculator,
-                       RiderDataMapper riderDataMapper,
-                       DriverDataMapper driverDataMapper) {
-        this(rideDataMapper, availabilityService, fareCalculator, riderDataMapper, driverDataMapper, new WalletService(), new WalletDataMapper(), new PaymentRecordDataMapper());
-    }
-
-    public RideService(RideDataMapper rideDataMapper,
-                       DriverAvailabilityService availabilityService,
                        FareCalculator fareCalculator,
                        RiderDataMapper riderDataMapper,
                        DriverDataMapper driverDataMapper,
@@ -103,7 +87,6 @@ public class RideService {
             if (pickupPostcode == null || destinationPostcode == null) {
                 return ServiceResult.failure("Pickup and destination postcodes are required");
             }
-
 
             // Ensure rider exists before proceeding
             Rider rider = riderDataMapper.findById(riderId);
@@ -169,7 +152,6 @@ public class RideService {
             if (scheduledTime == null) {
                 return ServiceResult.failure("Scheduled time cannot be null");
             }
-
 
             // Ensure rider exists before proceeding
             Rider rider = riderDataMapper.findById(riderId);
@@ -541,42 +523,6 @@ public class RideService {
 
         } catch (Exception e) {
             return ServiceResult.failure("Error retrieving ride: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Check if driver is currently available to accept rides
-     */
-    public ServiceResult<Boolean> isDriverAvailable(String driverId) {
-        try {
-            ServiceResult<List<DriverAvailability>> availabilityResult =
-                availabilityService.getDriverAvailabilities(driverId);
-
-            if (!availabilityResult.isSuccess()) {
-                return ServiceResult.failure("Error checking driver availability: " + availabilityResult.getMessage());
-            }
-
-            List<DriverAvailability> availabilities = availabilityResult.getData();
-
-            // If no availability configured, driver is always available
-            if (availabilities.isEmpty()) {
-                return ServiceResult.success(true, "Driver has no availability restrictions");
-            }
-
-            // Check if current time falls within any availability window (Melbourne timezone)
-            ZoneId melbourneZone = ZoneId.of("Australia/Melbourne");
-            java.time.LocalDateTime now = ZonedDateTime.now(melbourneZone).toLocalDateTime();
-            DayOfWeek currentDay = DayOfWeek.valueOf(now.getDayOfWeek().name());
-            String currentTime = now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
-
-            boolean available = availabilities.stream()
-                .anyMatch(availability -> availability.isAvailableAt(currentDay, currentTime));
-
-            String message = available ? "Driver is currently available" : "Driver is outside availability window";
-            return ServiceResult.success(available, message);
-
-        } catch (Exception e) {
-            return ServiceResult.failure("Error checking driver availability: " + e.getMessage());
         }
     }
 

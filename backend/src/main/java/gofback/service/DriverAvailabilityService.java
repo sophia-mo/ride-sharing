@@ -17,11 +17,6 @@ public class DriverAvailabilityService {
     public DriverAvailabilityService() {
         this.availabilityDataMapper = new DriverAvailabilityDataMapper();
     }
-    
-    // Constructor for testing with mock DataMapper
-    public DriverAvailabilityService(DriverAvailabilityDataMapper availabilityDataMapper) {
-        this.availabilityDataMapper = availabilityDataMapper;
-    }
 
     /**
      * Set driver availability for a specific day and time.

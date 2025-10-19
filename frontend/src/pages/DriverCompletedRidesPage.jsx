@@ -185,7 +185,6 @@ const DriverCompletedRidesPage = () => {
                 </Card.Root>
               ))}
             </SimpleGrid>
-
           </>
         )}
       </VStack>
