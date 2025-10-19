@@ -147,6 +147,17 @@ const DriverCompletedRidesPage = () => {
                           </Text>
                         </HStack>
 
+                        {ride.status === 'COMPLETED' && ride.formattedPaymentTime && (
+                          <HStack>
+                            <Text fontSize="sm" fontWeight="medium" color="gray.600">
+                              Payment Time:
+                            </Text>
+                            <Text fontSize="sm">
+                              {ride.formattedPaymentTime}
+                            </Text>
+                          </HStack>
+                        )}
+
                         {isDriver && ride.riderName && (
                           <HStack>
                             <Text fontSize="sm" fontWeight="medium" color="gray.600">
