@@ -247,12 +247,12 @@ public class RideService {
             // Accept the ride (domain model handles status transition validation)
             ride.acceptRide(driver);
 
-            // Update in database
-            boolean updated = rideDataMapper.update(ride);
+            // Update in database with concurrency control
+            boolean updated = rideDataMapper.acceptRide(rideId, driverId);
             if (updated) {
                 return ServiceResult.success(ride, "Ride accepted successfully");
             } else {
-                return ServiceResult.failure("Failed to update ride status");
+                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
             }
 
         } catch (IllegalStateException e) {
