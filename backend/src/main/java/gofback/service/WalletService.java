@@ -1,5 +1,8 @@
 package gofback.service;
 
+import gofback.concurrency.ConcurrencyException;
+import gofback.concurrency.LockConfiguration;
+import gofback.concurrency.LockManager;
 import gofback.datasource.WalletDataMapper;
 import gofback.datasource.UserDataMapper;
 import gofback.domain.Wallet;
@@ -86,43 +89,62 @@ public class WalletService {
     /**
      * Add funds to wallet (Rider only)
      * Enforces business rule: Only riders can add funds to their wallet
+     * Uses pessimistic locking to prevent concurrent modifications
      */
     public ServiceResult<Wallet> addFunds(String userId, BigDecimal amount) {
+        if (userId == null || userId.trim().isEmpty()) {
+            return ServiceResult.failure("User ID cannot be empty");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ServiceResult.failure("Amount must be positive");
+        }
+
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
         try {
-            if (userId == null || userId.trim().isEmpty()) {
-                return ServiceResult.failure("User ID cannot be empty");
-            }
-            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                return ServiceResult.failure("Amount must be positive");
+            // Acquire lock on user's wallet
+            lockManager.acquireLockWithTimeout(
+                "wallet:" + userId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
+
+            try {
+                // Check user role - only riders can add funds
+                String userRole = userDataMapper.getUserRole(userId);
+                if (userRole == null) {
+                    return ServiceResult.failure("User not found");
+                }
+                if (!"rider".equalsIgnoreCase(userRole)) {
+                    return ServiceResult.failure("Only riders can add funds to their wallet");
+                }
+
+                // Get existing wallet
+                Wallet wallet = walletDataMapper.findByUserId(userId);
+                if (wallet == null) {
+                    return ServiceResult.failure("Wallet not found for user");
+                }
+
+                // Add funds using domain model business logic
+                wallet.addFunds(amount);
+
+                // Update in database
+                boolean updated = walletDataMapper.updateBalance(userId, wallet.getBalance());
+                if (updated) {
+                    return ServiceResult.success(wallet,
+                        String.format("Successfully added %s to wallet", wallet.getCurrency() + " " + amount));
+                } else {
+                    return ServiceResult.failure("Failed to update wallet balance");
+                }
+
+            } finally {
+                lockManager.releaseLock("wallet:" + userId, lockOwner);
             }
 
-            // Check user role - only riders can add funds
-            String userRole = userDataMapper.getUserRole(userId);
-            if (userRole == null) {
-                return ServiceResult.failure("User not found");
-            }
-            if (!"rider".equalsIgnoreCase(userRole)) {
-                return ServiceResult.failure("Only riders can add funds to their wallet");
-            }
-
-            // Get existing wallet
-            Wallet wallet = walletDataMapper.findByUserId(userId);
-            if (wallet == null) {
-                return ServiceResult.failure("Wallet not found for user");
-            }
-
-            // Add funds using domain model business logic
-            wallet.addFunds(amount);
-
-            // Update in database
-            boolean updated = walletDataMapper.updateBalance(userId, wallet.getBalance());
-            if (updated) {
-                return ServiceResult.success(wallet,
-                    String.format("Successfully added %s to wallet", wallet.getCurrency() + " " + amount));
-            } else {
-                return ServiceResult.failure("Failed to update wallet balance");
-            }
-
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Wallet is currently being processed. Please try again.");
         } catch (IllegalArgumentException e) {
             return ServiceResult.failure("Invalid input: " + e.getMessage());
         } catch (Exception e) {
@@ -133,42 +155,61 @@ public class WalletService {
     /**
      * Deduct funds from wallet (used for ride payments)
      * Can be used for both riders and drivers
+     * Uses pessimistic locking to prevent concurrent modifications
      */
     public ServiceResult<Wallet> deductFunds(String userId, BigDecimal amount) {
+        if (userId == null || userId.trim().isEmpty()) {
+            return ServiceResult.failure("User ID cannot be empty");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ServiceResult.failure("Amount must be positive");
+        }
+
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
         try {
-            if (userId == null || userId.trim().isEmpty()) {
-                return ServiceResult.failure("User ID cannot be empty");
-            }
-            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                return ServiceResult.failure("Amount must be positive");
+            // Acquire lock on user's wallet
+            lockManager.acquireLockWithTimeout(
+                "wallet:" + userId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
+
+            try {
+                // Get existing wallet
+                Wallet wallet = walletDataMapper.findByUserId(userId);
+                if (wallet == null) {
+                    return ServiceResult.failure("Wallet not found for user");
+                }
+
+                // Check if sufficient funds available
+                if (!wallet.hasSufficientFunds(amount)) {
+                    return ServiceResult.failure("Insufficient funds in wallet");
+                }
+
+                // Deduct funds using domain model business logic
+                boolean deducted = wallet.deductFunds(amount);
+                if (!deducted) {
+                    return ServiceResult.failure("Failed to deduct funds (insufficient balance)");
+                }
+
+                // Update in database
+                boolean updated = walletDataMapper.updateBalance(userId, wallet.getBalance());
+                if (updated) {
+                    return ServiceResult.success(wallet,
+                        String.format("Successfully deducted %s from wallet", wallet.getCurrency() + " " + amount));
+                } else {
+                    return ServiceResult.failure("Failed to update wallet balance");
+                }
+
+            } finally {
+                lockManager.releaseLock("wallet:" + userId, lockOwner);
             }
 
-            // Get existing wallet
-            Wallet wallet = walletDataMapper.findByUserId(userId);
-            if (wallet == null) {
-                return ServiceResult.failure("Wallet not found for user");
-            }
-
-            // Check if sufficient funds available
-            if (!wallet.hasSufficientFunds(amount)) {
-                return ServiceResult.failure("Insufficient funds in wallet");
-            }
-
-            // Deduct funds using domain model business logic
-            boolean deducted = wallet.deductFunds(amount);
-            if (!deducted) {
-                return ServiceResult.failure("Failed to deduct funds (insufficient balance)");
-            }
-
-            // Update in database
-            boolean updated = walletDataMapper.updateBalance(userId, wallet.getBalance());
-            if (updated) {
-                return ServiceResult.success(wallet,
-                    String.format("Successfully deducted %s from wallet", wallet.getCurrency() + " " + amount));
-            } else {
-                return ServiceResult.failure("Failed to update wallet balance");
-            }
-
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Wallet is currently being processed. Please try again.");
         } catch (IllegalArgumentException e) {
             return ServiceResult.failure("Invalid input: " + e.getMessage());
         } catch (Exception e) {

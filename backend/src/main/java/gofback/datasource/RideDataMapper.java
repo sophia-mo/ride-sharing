@@ -161,6 +161,37 @@ public class RideDataMapper {
     }
 
     /**
+     * Check if rider has any active rides (REQUESTED, ACCEPTED, or ENROUTE).
+     * Business rule: A rider can only have one active ride at a time.
+     *
+     * @param riderId The rider's ID
+     * @return true if rider has at least one active ride, false otherwise
+     */
+    public boolean hasActiveRides(String riderId) {
+        String sql = """
+            SELECT COUNT(*) as count FROM ride
+            WHERE rider_id = ? AND status IN ('REQUESTED', 'ACCEPTED', 'ENROUTE')
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, riderId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                int count = rs.getInt("count");
+                return count > 0;
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error checking active rides for rider: " + e.getMessage());
+        }
+
+        return false;
+    }
+
+    /**
      * Get all rides for a specific driver
      */
     public List<Ride> getRidesByDriverId(String driverId) {
@@ -211,6 +242,21 @@ public class RideDataMapper {
         } catch (SQLException e) {
             System.err.println("Error updating ride status: " + e.getMessage());
             return 0;
+        }
+    }
+
+    /**
+     * Update ride status using provided connection (for transaction support)
+     */
+    public int updateRideStatus(String rideId, RideStatus currentStatus, RideStatus newStatus, Connection conn) throws SQLException {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newStatus.name());
+            stmt.setString(2, rideId);
+            stmt.setString(3, currentStatus.name());
+
+            return stmt.executeUpdate();
         }
     }
 

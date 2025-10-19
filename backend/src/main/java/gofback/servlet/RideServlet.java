@@ -100,9 +100,9 @@ public class RideServlet extends HttpServlet {
      *   Parameters: riderId, pickup, destination, scheduledTime (optional, ISO format: yyyy-MM-ddTHH:mm)
      * - /api/rides?action=accept : Accept a ride
      * - /api/rides?action=update-status : Update ride status
-     * - /api/rides?action=cancel : Cancel a ride
-     * - /api/rides?action=complete : Complete a ride (Driver)
+     * - /api/rides?action=complete : Complete a ride (with payment processing)
      *   Parameters: rideId
+     * - /api/rides?action=cancel : Cancel a ride
      */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -129,11 +129,11 @@ public class RideServlet extends HttpServlet {
                 case "update-status":
                     handleUpdateRideStatus(request, response);
                     break;
-                case "cancel":
-                    handleCancelRide(request, response);
-                    break;
                 case "complete":
                     handleCompleteRide(request, response);
+                    break;
+                case "cancel":
+                    handleCancelRide(request, response);
                     break;
                 default:
                     sendErrorResponse(response, 400, "Invalid action: " + action);
@@ -340,6 +340,27 @@ public class RideServlet extends HttpServlet {
     }
 
     /**
+     * Complete a ride (with full payment processing transaction)
+     */
+    private void handleCompleteRide(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+
+        String rideId = request.getParameter("rideId");
+        if (rideId == null) {
+            sendErrorResponse(response, 400, "Ride ID is required");
+            return;
+        }
+
+        ServiceResult<Ride> result = rideService.completeRide(rideId);
+
+        if (result.isSuccess()) {
+            sendSuccessResponse(response, 200, result.getData(), result.getMessage());
+        } else {
+            sendErrorResponse(response, 400, result.getMessage());
+        }
+    }
+
+    /**
      * Cancel a ride
      */
     private void handleCancelRide(HttpServletRequest request, HttpServletResponse response)
@@ -352,32 +373,6 @@ public class RideServlet extends HttpServlet {
         }
 
         ServiceResult<Ride> result = rideService.cancelRide(rideId);
-
-        if (result.isSuccess()) {
-            sendSuccessResponse(response, 200, result.getData(), result.getMessage());
-        } else {
-            sendErrorResponse(response, 400, result.getMessage());
-        }
-    }
-
-    /**
-     * Complete a ride (Driver completes the ride)
-     * This will:
-     * - Set ride status to COMPLETED
-     * - Deduct fare from rider's wallet
-     * - Credit fare to driver's wallet
-     * - Create payment record with timestamp
-     */
-    private void handleCompleteRide(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-
-        String rideId = request.getParameter("rideId");
-        if (rideId == null) {
-            sendErrorResponse(response, 400, "Ride ID is required");
-            return;
-        }
-
-        ServiceResult<Payment> result = rideService.completeRide(rideId);
 
         if (result.isSuccess()) {
             sendSuccessResponse(response, 200, result.getData(), result.getMessage());

@@ -78,6 +78,21 @@ public class WalletDataMapper {
     }
 
     /**
+     * Update wallet balance using provided connection (for transaction support)
+     */
+    public boolean updateBalance(String userId, BigDecimal newBalance, Connection conn) throws SQLException {
+        String sql = "UPDATE wallet SET balance = ? WHERE user_id = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setBigDecimal(1, newBalance);
+            stmt.setString(2, userId);
+
+            int result = stmt.executeUpdate();
+            return result > 0;
+        }
+    }
+
+    /**
      * Find wallet by user ID
      */
     public Wallet findByUserId(String userId) {
