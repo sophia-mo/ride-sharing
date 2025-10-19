@@ -1,5 +1,8 @@
 package gofback.service;
 
+import gofback.concurrency.ConcurrencyException;
+import gofback.concurrency.LockConfiguration;
+import gofback.concurrency.LockManager;
 import gofback.datasource.DriverDataMapper;
 import gofback.datasource.RideDataMapper;
 import gofback.datasource.RiderDataMapper;
@@ -204,57 +207,79 @@ public class RideService {
      * - Ride must be in REQUESTED status
      * - Driver must be within availability window (if configured)
      * - Update ride status to ACCEPTED and assign driver
+     *
+     * Uses pessimistic locking to prevent concurrent acceptance by multiple drivers.
      */
     public ServiceResult<Ride> acceptRide(String rideId, String driverId) {
+        // Input validation
+        if (rideId == null || rideId.trim().isEmpty()) {
+            return ServiceResult.failure("Ride ID cannot be empty");
+        }
+        if (driverId == null || driverId.trim().isEmpty()) {
+            return ServiceResult.failure("Driver ID cannot be empty");
+        }
+
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
         try {
-            if (rideId == null || rideId.trim().isEmpty()) {
-                return ServiceResult.failure("Ride ID cannot be empty");
-            }
-            if (driverId == null || driverId.trim().isEmpty()) {
-                return ServiceResult.failure("Driver ID cannot be empty");
-            }
+            // Acquire pessimistic lock with timeout and retry
+            lockManager.acquireLockWithTimeout(
+                rideId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
 
-            // Get the ride
-            Ride ride = rideDataMapper.findById(rideId);
-            if (ride == null) {
-                return ServiceResult.failure("Ride not found");
-            }
-
-            // Get driver's availability for validation
-            ServiceResult<List<DriverAvailability>> availabilityResult =
-                availabilityService.getDriverAvailabilities(driverId);
-
-            if (!availabilityResult.isSuccess()) {
-                return ServiceResult.failure("Error retrieving driver availability: " + availabilityResult.getMessage());
-            }
-
-            List<DriverAvailability> availabilities = availabilityResult.getData();
-
-            Driver driver = driverDataMapper.findById(driverId);
-            if (driver == null) {
-                return ServiceResult.failure("Driver not found");
-            }
-
-            // Business logic validation through domain model
-            if (!ride.canBeAcceptedBy(driverId, availabilities)) {
-                if (!availabilities.isEmpty() && !ride.isWithinAvailabilityWindow(availabilities)) {
-                    return ServiceResult.failure("Ride is outside your availability window");
-                } else {
-                    return ServiceResult.failure("Ride cannot be accepted");
+            try {
+                // Get the ride
+                Ride ride = rideDataMapper.findById(rideId);
+                if (ride == null) {
+                    return ServiceResult.failure("Ride not found");
                 }
+
+                // Get driver's availability for validation
+                ServiceResult<List<DriverAvailability>> availabilityResult =
+                    availabilityService.getDriverAvailabilities(driverId);
+
+                if (!availabilityResult.isSuccess()) {
+                    return ServiceResult.failure("Error retrieving driver availability: " + availabilityResult.getMessage());
+                }
+
+                List<DriverAvailability> availabilities = availabilityResult.getData();
+
+                Driver driver = driverDataMapper.findById(driverId);
+                if (driver == null) {
+                    return ServiceResult.failure("Driver not found");
+                }
+
+                // Business logic validation through domain model
+                if (!ride.canBeAcceptedBy(driverId, availabilities)) {
+                    if (!availabilities.isEmpty() && !ride.isWithinAvailabilityWindow(availabilities)) {
+                        return ServiceResult.failure("Ride is outside your availability window");
+                    } else {
+                        return ServiceResult.failure("Ride cannot be accepted");
+                    }
+                }
+
+                // Accept the ride (domain model handles status transition validation)
+                ride.acceptRide(driver);
+
+                // Update in database with concurrency control
+                boolean updated = rideDataMapper.acceptRide(rideId, driverId);
+                if (updated) {
+                    return ServiceResult.success(ride, "Ride accepted successfully");
+                } else {
+                    return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
+                }
+
+            } finally {
+                // Always release lock, even if operation fails
+                lockManager.releaseLock(rideId, lockOwner);
             }
 
-            // Accept the ride (domain model handles status transition validation)
-            ride.acceptRide(driver);
-
-            // Update in database with concurrency control
-            boolean updated = rideDataMapper.acceptRide(rideId, driverId);
-            if (updated) {
-                return ServiceResult.success(ride, "Ride accepted successfully");
-            } else {
-                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
-            }
-
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Ride is currently being processed by another request. Please try again.");
         } catch (IllegalStateException e) {
             return ServiceResult.failure("Cannot accept ride: " + e.getMessage());
         } catch (Exception e) {
@@ -264,42 +289,64 @@ public class RideService {
 
     /**
      * Update ride status (for driver workflow: ACCEPTED -> ENROUTE -> COMPLETED)
-     * Includes concurrency control to prevent race conditions
+     * Includes concurrency control to prevent race conditions.
+     *
+     * Uses pessimistic locking to ensure thread-safe status transitions.
      */
     public ServiceResult<Ride> updateRideStatus(String rideId, String newStatusString) {
+        // Input validation
+        if (rideId == null || rideId.trim().isEmpty()) {
+            return ServiceResult.failure("Ride ID cannot be empty");
+        }
+
+        // Parse new status
+        RideStatus newStatus;
         try {
-            if (rideId == null || rideId.trim().isEmpty()) {
-                return ServiceResult.failure("Ride ID cannot be empty");
-            }
+            newStatus = RideStatus.fromString(newStatusString);
+        } catch (IllegalArgumentException e) {
+            return ServiceResult.failure("Invalid status: " + newStatusString);
+        }
 
-            // Parse new status
-            RideStatus newStatus;
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
+        try {
+            // Acquire pessimistic lock with timeout and retry
+            lockManager.acquireLockWithTimeout(
+                rideId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
+
             try {
-                newStatus = RideStatus.fromString(newStatusString);
-            } catch (IllegalArgumentException e) {
-                return ServiceResult.failure("Invalid status: " + newStatusString);
+                // Get the ride
+                Ride ride = rideDataMapper.findById(rideId);
+                if (ride == null) {
+                    return ServiceResult.failure("Ride not found");
+                }
+
+                // Capture current status for concurrency control
+                RideStatus currentStatus = ride.getStatus();
+
+                // Update status (domain model handles validation)
+                ride.updateStatus(newStatus);
+
+                // Update in database with concurrency control
+                int rowsAffected = rideDataMapper.updateRideStatus(rideId, currentStatus, newStatus);
+                if (rowsAffected > 0) {
+                    return ServiceResult.success(ride, "Ride status updated to " + newStatus.getDisplayName());
+                } else {
+                    return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
+                }
+
+            } finally {
+                // Always release lock, even if operation fails
+                lockManager.releaseLock(rideId, lockOwner);
             }
 
-            // Get the ride
-            Ride ride = rideDataMapper.findById(rideId);
-            if (ride == null) {
-                return ServiceResult.failure("Ride not found");
-            }
-
-            // Capture current status for concurrency control
-            RideStatus currentStatus = ride.getStatus();
-
-            // Update status (domain model handles validation)
-            ride.updateStatus(newStatus);
-
-            // Update in database with concurrency control
-            int rowsAffected = rideDataMapper.updateRideStatus(rideId, currentStatus, newStatus);
-            if (rowsAffected > 0) {
-                return ServiceResult.success(ride, "Ride status updated to " + newStatus.getDisplayName());
-            } else {
-                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
-            }
-
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Ride is currently being processed by another request. Please try again.");
         } catch (IllegalStateException e) {
             return ServiceResult.failure("Invalid status transition: " + e.getMessage());
         } catch (Exception e) {
@@ -309,36 +356,58 @@ public class RideService {
 
     /**
      * Cancel a ride (for riders)
-     * Includes concurrency control to prevent cancelling rides that are already enroute
+     * Includes concurrency control to prevent cancelling rides that are already enroute.
+     *
+     * Uses pessimistic locking to prevent race conditions with status updates.
      */
     public ServiceResult<Ride> cancelRide(String rideId) {
+        // Input validation
+        if (rideId == null || rideId.trim().isEmpty()) {
+            return ServiceResult.failure("Ride ID cannot be empty");
+        }
+
+        String lockOwner = Thread.currentThread().getName();
+        LockManager lockManager = LockManager.getInstance();
+
         try {
-            if (rideId == null || rideId.trim().isEmpty()) {
-                return ServiceResult.failure("Ride ID cannot be empty");
+            // Acquire pessimistic lock with timeout and retry
+            lockManager.acquireLockWithTimeout(
+                rideId,
+                lockOwner,
+                LockConfiguration.LOCK_TIMEOUT_MS,
+                LockConfiguration.MAX_RETRY_ATTEMPTS
+            );
+
+            try {
+                // Get the ride
+                Ride ride = rideDataMapper.findById(rideId);
+                if (ride == null) {
+                    return ServiceResult.failure("Ride not found");
+                }
+
+                // Check if ride can be cancelled (domain model validation)
+                if (!ride.canBeCancelled()) {
+                    return ServiceResult.failure("Cannot cancel ride: Ride is already " + ride.getStatus().getDisplayName());
+                }
+
+                // Cancel the ride (domain model handles validation)
+                ride.cancelRide();
+
+                // Update in database with concurrency control
+                int rowsAffected = rideDataMapper.cancelRideIfPending(rideId);
+                if (rowsAffected > 0) {
+                    return ServiceResult.success(ride, "Ride cancelled successfully");
+                } else {
+                    return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
+                }
+
+            } finally {
+                // Always release lock, even if operation fails
+                lockManager.releaseLock(rideId, lockOwner);
             }
 
-            // Get the ride
-            Ride ride = rideDataMapper.findById(rideId);
-            if (ride == null) {
-                return ServiceResult.failure("Ride not found");
-            }
-
-            // Check if ride can be cancelled (domain model validation)
-            if (!ride.canBeCancelled()) {
-                return ServiceResult.failure("Cannot cancel ride: Ride is already " + ride.getStatus().getDisplayName());
-            }
-
-            // Cancel the ride (domain model handles validation)
-            ride.cancelRide();
-
-            // Update in database with concurrency control
-            int rowsAffected = rideDataMapper.cancelRideIfPending(rideId);
-            if (rowsAffected > 0) {
-                return ServiceResult.success(ride, "Ride cancelled successfully");
-            } else {
-                return ServiceResult.failure("Ride status has changed. Please refresh and try again.");
-            }
-
+        } catch (ConcurrencyException e) {
+            return ServiceResult.failure("Ride is currently being processed by another request. Please try again.");
         } catch (IllegalStateException e) {
             return ServiceResult.failure("Cannot cancel ride: " + e.getMessage());
         } catch (Exception e) {
