@@ -1,0 +1,132 @@
+@startuml Ride State Update - Concurrency Control
+
+title Ride State Update - Pessimistic Locking
+
+actor "Driver Thread" as Driver
+participant "RideService" as Service
+participant "LockManager" as LockMgr
+participant "Ride\n(Domain)" as Ride
+participant "RideDataMapper" as Mapper
+participant "DB Connection" as DB
+
+== Scenario 1: Driver Updates Status (ACCEPTED -> ENROUTE) ==
+
+Driver -> Service: updateRideStatus(rideId, "ENROUTE")
+activate Service
+
+Service -> Service: newStatus = RideStatus.fromString("ENROUTE")
+
+Service -> LockMgr: acquireLockWithTimeout(rideId, lockOwner, ...)
+activate LockMgr
+note right: Acquire pessimistic lock
+LockMgr -> LockMgr: lockMap.putIfAbsent(rideId, lockOwner)
+LockMgr --> Service: lock acquired
+deactivate LockMgr
+
+note over LockMgr: Any concurrent thread attempting\nto update this ride will be blocked\nby the pessimistic lock
+
+Service -> Mapper: findById(rideId)
+activate Mapper
+Mapper -> DB: SELECT * FROM ride WHERE id=?
+activate DB
+DB --> Mapper: resultSet
+deactivate DB
+Mapper -> Ride: new Ride(..., status=ACCEPTED, ...)
+activate Ride
+Mapper --> Service: ride
+deactivate Mapper
+
+Service -> Service: currentStatus = ride.getStatus()
+note right: currentStatus = ACCEPTED
+
+Service -> Ride: updateStatus(ENROUTE)
+Ride -> Ride: status.validateTransition(ENROUTE)
+note right: Domain validation:\nACCEPTED -> ENROUTE allowed
+Ride -> Ride: this.status = ENROUTE
+Ride --> Service: void
+
+Service -> Mapper: updateRideStatus(rideId, ACCEPTED, ENROUTE)
+activate Mapper
+
+Mapper -> DB: UPDATE ride SET status='ENROUTE'\nWHERE id=? AND status='ACCEPTED'
+activate DB
+
+DB --> Mapper: rowsAffected = 1
+deactivate DB
+
+Mapper --> Service: 1
+deactivate Mapper
+
+Service --> Driver: success(ride, "Ride status updated to En Route")
+
+Service -> LockMgr: releaseLock(rideId, lockOwner)
+activate LockMgr
+LockMgr -> LockMgr: lockMap.remove(rideId)
+deactivate LockMgr
+
+deactivate Ride
+deactivate Service
+
+== Scenario 2: Rider Cancels Ride (REQUESTED/ACCEPTED -> CANCELLED) ==
+
+actor "Rider Thread" as Rider
+
+Rider -> Service: cancelRide(rideId)
+activate Service
+
+Service -> LockMgr: acquireLockWithTimeout(rideId, lockOwner, ...)
+activate LockMgr
+note right: Acquire pessimistic lock
+LockMgr -> LockMgr: lockMap.putIfAbsent(rideId, lockOwner)
+LockMgr --> Service: lock acquired
+deactivate LockMgr
+
+note over LockMgr: Prevents concurrent modifications\n(e.g., driver starting ride)
+
+Service -> Mapper: findById(rideId)
+activate Mapper
+Mapper -> DB: SELECT * FROM ride WHERE id=?
+activate DB
+DB --> Mapper: resultSet
+deactivate DB
+Mapper -> Ride: new Ride(..., status=ACCEPTED, ...)
+activate Ride
+Mapper --> Service: ride
+deactivate Mapper
+
+Service -> Ride: canBeCancelled()
+Ride --> Service: true
+note left: Only REQUESTED or ACCEPTED\nrides can be cancelled
+
+Service -> Ride: cancelRide()
+Ride -> Ride: this.status = CANCELLED
+Ride --> Service: void
+
+Service -> Mapper: cancelRideIfPending(rideId)
+activate Mapper
+
+Mapper -> DB: UPDATE ride SET status='CANCELLED'\nWHERE id=? AND status IN ('REQUESTED', 'ACCEPTED')
+activate DB
+
+DB --> Mapper: rowsAffected = 1
+deactivate DB
+
+Mapper --> Service: 1
+deactivate Mapper
+
+alt rowsAffected > 0
+    Service --> Rider: success(ride, "Ride cancelled successfully")
+else rowsAffected == 0
+    note over Service: Status changed (likely ENROUTE)\nCannot cancel anymore
+    Service --> Rider: failure("Ride status has changed.\nCannot cancel.")
+end
+
+Service -> LockMgr: releaseLock(rideId, lockOwner)
+activate LockMgr
+LockMgr -> LockMgr: lockMap.remove(rideId)
+deactivate LockMgr
+
+deactivate Ride
+deactivate Service
+
+@enduml
