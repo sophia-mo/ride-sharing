@@ -98,3 +98,10 @@ backend/src/main/resources/database*.properties
 target/
 
 .local
+
+# locust
+loadtest/.venv/
+loadtest/__pycache__/
+loadtest/.locust.pid
+loadtest/.log
+
