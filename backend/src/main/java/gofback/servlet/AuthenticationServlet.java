@@ -242,7 +242,7 @@ public class AuthenticationServlet extends HttpServlet {
                 try {
                     boolean walletCreated = walletDataMapper.createWalletForUser(
                         userId,
-                        new BigDecimal("100.00"),
+                        new BigDecimal("1000.00"),
                         "AUD"
                     );
 

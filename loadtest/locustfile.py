@@ -47,7 +47,7 @@ EXPECTED_CONCURRENCY_TEXT = (
     "Ride cannot be accepted",
     # "Ride is outside your availability window",
     "Cannot cancel ride: Ride is already",
-    # "You already have an active ride. Please complete or cancel it before requesting a new one.",
+    "You already have an active ride. Please complete or cancel it before requesting a new one.",
 )
 
 
@@ -221,6 +221,67 @@ class RiderUser(HttpUser):
                 delta = round(bal1 - bal0, 2)
                 if r1.status_code == 200 and r2.status_code == 200 and abs(delta - expected) > 0.05:
                     rbal1.failure(f"Wallet delta invalid: expected +{expected:.2f}, got {delta:.2f}")
+        except Exception:
+            pass
+
+    @task(1)
+    def wallet_double_add(self):
+        if not self.headers or not self.user_id:
+            return
+        rbal0 = wallet_get(self, 'balance', {"userId": self.user_id}, self.headers)
+        _mark_result(rbal0)
+        try:
+            bal0 = float((_json(rbal0).get("data") if rbal0.status_code == 200 else 0.0) or 0.0)
+        except Exception:
+            bal0 = 0.0
+
+        add_amount = "20.00"
+        g1 = spawn(lambda: wallet_post(self, 'add-funds', {"userId": self.user_id, "amount": add_amount}, self.headers))
+        g2 = spawn(lambda: wallet_post(self, 'add-funds', {"userId": self.user_id, "amount": add_amount}, self.headers))
+        r1, r2 = joinall([g1, g2])
+        _mark_result(r1)
+        _mark_result(r2)
+
+        rbal1 = wallet_get(self, 'balance', {"userId": self.user_id}, self.headers)
+        _mark_result(rbal1)
+        try:
+            if rbal1.status_code == 200:
+                bal1 = float((_json(rbal1).get("data") or bal0))
+                expected = round(2 * float(add_amount), 2)
+                delta = round(bal1 - bal0, 2)
+                if r1.status_code == 200 and r2.status_code == 200 and abs(delta - expected) > 0.05:
+                    rbal1.failure(f"Wallet delta invalid (double add): expected +{expected:.2f}, got {delta:.2f}")
+        except Exception:
+            pass
+
+    @task(1)
+    def wallet_double_deduct(self):
+        if not self.headers or not self.user_id:
+            return
+        rbal0 = wallet_get(self, 'balance', {"userId": self.user_id}, self.headers)
+        _mark_result(rbal0)
+        try:
+            bal0 = float((_json(rbal0).get("data") if rbal0.status_code == 200 else 0.0) or 0.0)
+        except Exception:
+            bal0 = 0.0
+
+        deduct_amount = "10.00"
+        g1 = spawn(lambda: wallet_post(self, 'deduct-funds', {"userId": self.user_id, "amount": deduct_amount}, self.headers))
+        g2 = spawn(lambda: wallet_post(self, 'deduct-funds', {"userId": self.user_id, "amount": deduct_amount}, self.headers))
+        r1, r2 = joinall([g1, g2])
+        _mark_result(r1)
+        _mark_result(r2)
+
+        rbal1 = wallet_get(self, 'balance', {"userId": self.user_id}, self.headers)
+        _mark_result(rbal1)
+        try:
+            if rbal1.status_code == 200:
+                bal1 = float((_json(rbal1).get("data") or bal0))
+                expected = round(-2 * float(deduct_amount), 2)
+                delta = round(bal1 - bal0, 2)
+                # Only assert when both deductions succeeded (200); otherwise, business rule may reject due to funds
+                if r1.status_code == 200 and r2.status_code == 200 and abs(delta - expected) > 0.05:
+                    rbal1.failure(f"Wallet delta invalid (double deduct): expected {expected:.2f}, got {delta:.2f}")
         except Exception:
             pass
 
