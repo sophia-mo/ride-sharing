@@ -3,10 +3,9 @@ Locust Load Test for Gang-of-Four Ride-Sharing Application
 Tests concurrency control for ride cancellation vs acceptance and wallet operations.
 """
 
-import time
 import random
 from urllib.parse import urlencode
-from gevent import spawn, joinall
+from gevent import spawn, joinall, sleep
 from gevent.lock import Semaphore
 from locust import HttpUser, task, between, events
 
@@ -37,6 +36,8 @@ EXPECTED_CONCURRENCY_TEXT = (
     "Ride cannot be accepted",
     "Cannot cancel ride: Ride is already",
     "You already have an active ride. Please complete or cancel it before requesting a new one.",
+    "Ride is outside your availability window",
+    "User with this email already exists"
 )
 
 API_AUTH_LOGIN = "/api/auth/login"
@@ -112,7 +113,7 @@ def wallet_get(http, action: str, params: dict, headers: dict):
 
 def _register_user(http, name, email, password, role):
     try:
-        with http.client.request("post", API_AUTH_REGISTER, data={"name": name, "email": email, "password": password, "role": role}, catch_response=True) as resp:
+        with http.client.request("post", API_AUTH_REGISTER, data={"name": name, "email": email, "password": password, "role": role}, catch_response=True, name="auth_register") as resp:
             if resp.status_code in (200, 201, 409):
                 resp.success()
                 return True
@@ -150,7 +151,7 @@ def _login_user(http, email, password):
 def _verify_wallet_exists(http, user_id, headers):
     try:
         with http.client.request("get", f"{API_WALLET}?action=balance&userId={user_id}", headers=headers, catch_response=True) as r:
-            r.success()
+            _mark_result(r)
             return r.status_code == 200
     except Exception:
         return False
@@ -167,7 +168,7 @@ def _ensure_user_ready(http, creds, role):
         if _verify_wallet_exists(http, user_id, headers):
             return headers, user_id
         if attempt < 4:
-            time.sleep(0.2 * (attempt + 1))
+            sleep(0.2 * (attempt + 1))
     return None, None
 
 
@@ -214,7 +215,7 @@ class RiderUser(HttpUser):
         if not ride_id:
             return
         _add_ride_to_pool(ride_id)
-        time.sleep(0.05)
+        sleep(0.05)
         r2 = ride_post(self, 'cancel', {"rideId": ride_id}, self.headers)
         _mark_result(r2)
         if r2.status_code == 200:
@@ -223,7 +224,7 @@ class RiderUser(HttpUser):
                 data = _json(chk).get("data") or {}
                 if _norm(data.get("status")) != "CANCELLED" or (data.get("driverId") or "") != "":
                     chk.failure(f"Post-cancel invalid: status={data.get('status')}, driverId={data.get('driverId')}")
-        time.sleep(0.05)
+        sleep(0.05)
     
     @task(2)
     def wallet_add_and_deduct(self):

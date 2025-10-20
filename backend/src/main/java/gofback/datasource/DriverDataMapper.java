@@ -116,11 +116,13 @@ public class DriverDataMapper {
         String userSql = """
             INSERT INTO app_user (id, name, email, password, role)
             VALUES (?, ?, ?, ?, 'DRIVER')
+            ON CONFLICT (email) DO NOTHING
         """;
 
         String driverSql = """
             INSERT INTO driver (id)
             VALUES (?)
+            ON CONFLICT (id) DO NOTHING
         """;
 
         Connection conn = null;
@@ -147,6 +149,7 @@ public class DriverDataMapper {
             String walletSql = """
                 INSERT INTO wallet (id, balance, currency, user_id)
                 VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id) DO NOTHING
             """;
             try (PreparedStatement walletStmt = conn.prepareStatement(walletSql)) {
                 walletStmt.setString(1, java.util.UUID.randomUUID().toString());
@@ -164,6 +167,10 @@ public class DriverDataMapper {
                 if (conn != null) conn.rollback(); // Rollback on error
             } catch (SQLException rollbackEx) {
                 System.err.println("Rollback failed: " + rollbackEx.getMessage());
+            }
+            // If another concurrent request created the same user/email, treat as no-op
+            if ("23505".equals(e.getSQLState())) { // unique_violation
+                return true;
             }
             System.err.println("Error saving driver: " + e.getMessage());
             return false;

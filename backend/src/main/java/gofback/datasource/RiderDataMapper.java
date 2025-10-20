@@ -33,11 +33,13 @@ public class RiderDataMapper {
         String userSql = """
             INSERT INTO app_user (id, name, email, password, role)
             VALUES (?, ?, ?, ?, 'RIDER')
+            ON CONFLICT (email) DO NOTHING
         """;
 
         String riderSql = """
             INSERT INTO rider (id)
             VALUES (?)
+            ON CONFLICT (id) DO NOTHING
         """;
 
         Connection conn = null;
@@ -64,6 +66,7 @@ public class RiderDataMapper {
             String walletSql = """
                 INSERT INTO wallet (id, balance, currency, user_id)
                 VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id) DO NOTHING
             """;
             try (PreparedStatement walletStmt = conn.prepareStatement(walletSql)) {
                 walletStmt.setString(1, java.util.UUID.randomUUID().toString());
@@ -81,6 +84,10 @@ public class RiderDataMapper {
                 if (conn != null) conn.rollback(); // Rollback on error
             } catch (SQLException rollbackEx) {
                 System.err.println("Rollback failed: " + rollbackEx.getMessage());
+            }
+            // If another concurrent request created the same user/email, treat as no-op
+            if ("23505".equals(e.getSQLState())) { // unique_violation
+                return true;
             }
             System.err.println("Error saving rider: " + e.getMessage());
             return false;
