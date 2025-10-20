@@ -233,6 +233,28 @@ Our architecture incorporates several enterprise design patterns to ensure maint
 
 The system implements **Single Table Inheritance** for user role management, allowing efficient storage and retrieval of Driver and Rider entities while maintaining type safety and polymorphic behavior.
 
+#### Concurrency Control
+
+The application employs a **hybrid concurrency control strategy** to ensure data consistency and prevent conflicts during concurrent operations:
+
+- **Pessimistic Locking**: Application-level lock management using `LockManager` for wallet operations
+  - In-memory `lockMap` with atomic `putIfAbsent()` operations
+  - Lock ordering (rider → driver) to prevent deadlocks
+  - Exponential backoff retry mechanism for lock contention
+  - Finally blocks ensure locks are always released
+  - Prevents lost updates during payment processing
+
+- **Conditional Updates**: Database-level concurrency checks for ride status changes
+  - UPDATE statements with current state in WHERE clause
+  - Detects concurrent modifications across multiple application instances
+  - Triggers rollback when state has changed unexpectedly
+
+This hybrid approach provides:
+- **Strong consistency**: Pessimistic locks prevent concurrent wallet modifications
+- **Cross-instance safety**: Database-level checks work across multiple servers
+- **Deadlock prevention**: Fixed lock ordering prevents circular wait conditions
+- **Graceful degradation**: Retry mechanisms handle contention without system failure
+
 ### Technology Stack
 
 - **Backend**: Java with Servlet API
