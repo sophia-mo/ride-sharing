@@ -8,9 +8,8 @@ participant "JwtAuthenticationFilter" as JwtFilter
 participant "JwtUtil" as JwtUtil
 participant "SecurityFilterChain" as SecurityChain
 participant "FilterSecurityInterceptor" as Interceptor
-participant "Servlets" as Servlet
-participant "Services" as Service
-database "Database" as DB
+participant "Controller\n(Servlets)" as Servlet
+participant "Business Logic\n(Services and Domain Objects)" as Business
 
 == Core Authorization Flow ==
 
@@ -64,16 +63,11 @@ else Token valid
         deactivate SecurityChain
         activate Servlet
 
-        Servlet -> Service: processBusinessRequest\n(data)
-        activate Service
+        Servlet -> Business: processBusinessRequest\n(data)
+        activate Business
 
-        Service -> DB: performOperations()
-        activate DB
-
-        DB --> Service: result
-        deactivate DB
-        Service --> Servlet: businessResult
-        deactivate Service
+        Business --> Servlet: businessResult
+        deactivate Business
         Servlet --> Frontend: requestSuccess(responseData)
         deactivate Servlet
         Frontend --> User: showSuccessResult()

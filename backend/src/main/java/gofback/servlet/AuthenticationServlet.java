@@ -3,6 +3,7 @@ package gofback.servlet;
 import gofback.datasource.UserDataMapper;
 import gofback.datasource.RiderDataMapper;
 import gofback.datasource.DriverDataMapper;
+import gofback.datasource.WalletDataMapper;
 import gofback.domain.User;
 import gofback.domain.Rider;
 import gofback.domain.Driver;
@@ -23,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
@@ -36,6 +38,7 @@ public class AuthenticationServlet extends HttpServlet {
     private UserDataMapper userDataMapper;
     private RiderDataMapper riderDataMapper;
     private DriverDataMapper driverDataMapper;
+    private WalletDataMapper walletDataMapper;
     private PasswordEncoder passwordEncoder;
     private UserDetailServiceImpl userDetailsService;
     private AuthenticationManager authenticationManager;
@@ -46,6 +49,7 @@ public class AuthenticationServlet extends HttpServlet {
         this.userDataMapper = new UserDataMapper();
         this.riderDataMapper = new RiderDataMapper();
         this.driverDataMapper = new DriverDataMapper();
+        this.walletDataMapper = new WalletDataMapper();
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.userDetailsService = new UserDetailServiceImpl();
 
@@ -234,13 +238,20 @@ public class AuthenticationServlet extends HttpServlet {
             }
 
             if (userCreated) {
+                // Wallet is already created by RiderDataMapper/DriverDataMapper.saveRiderWithUserData()
                 sendSuccessResponse(response, 201, createUserResponse(newUser), "User registered successfully");
             } else {
                 sendErrorResponse(response, 500, "Failed to register user");
             }
 
         } catch (Exception e) {
-            sendErrorResponse(response, 500, "Registration failed: " + e.getMessage());
+            // Check if this is a unique constraint violation (concurrent registration of same email)
+            String errorMsg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+            if (errorMsg.contains("unique") || errorMsg.contains("duplicate") || errorMsg.contains("already exists")) {
+                sendErrorResponse(response, 409, "User with this email already exists");
+            } else {
+                sendErrorResponse(response, 500, "Registration failed: " + e.getMessage());
+            }
         }
     }
 

@@ -268,6 +268,33 @@ public class UserDataMapper {
     }
 
     /**
+     * Get user role by user ID
+     */
+    public String getUserRole(String userId) {
+        String sql = """
+            SELECT role
+            FROM app_user
+            WHERE id = ?
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, userId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getString("role");
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error getting user role: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    /**
      * Data Mapper: Map ResultSet to User object
      */
     private User mapResultSetToUser(ResultSet rs) throws SQLException {

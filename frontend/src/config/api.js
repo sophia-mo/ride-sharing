@@ -40,10 +40,14 @@ export const API_ENDPOINTS = {
     RIDES: {
         BASE: `${API_BASE_URL}/rides`,
         HISTORY: (riderId) => `${API_BASE_URL}/rides?action=history&riderId=${riderId}`,
+        DRIVER_HISTORY: (driverId) => `${API_BASE_URL}/rides?action=driver-history&driverId=${driverId}`,
         FARE_ESTIMATE: (pickup, destination) => `${API_BASE_URL}/rides?action=fare-estimate&pickup=${pickup}&destination=${destination}`,
         REQUEST: `${API_BASE_URL}/rides?action=request`,
         AVAILABLE: (driverId) => `${API_BASE_URL}/rides?action=available&driverId=${driverId}`,
-        ACCEPT: `${API_BASE_URL}/rides?action=accept`
+        ACCEPT: `${API_BASE_URL}/rides?action=accept`,
+        UPDATE_STATUS: `${API_BASE_URL}/rides?action=update-status`,
+        CANCEL: `${API_BASE_URL}/rides?action=cancel`,
+        COMPLETE: `${API_BASE_URL}/rides?action=complete`
     }
 };
 

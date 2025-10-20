@@ -1,0 +1,134 @@
+@startuml Unit of Work Pattern
+title Unit of Work Pattern - Complete Ride with Transaction
+
+actor Driver
+participant "RideService" as UnitOfWork
+participant "Ride" as Ride
+participant "Wallet (Rider)" as RiderWallet
+participant "Wallet (Driver)" as DriverWallet
+participant "PaymentRecord" as PaymentRecord
+participant "Ride\nDataMapper" as RideDataMapper
+participant "Wallet\nDataMapper" as WalletDataMapper
+participant "PaymentRecord\nDataMapper" as PaymentRecordDataMapper
+database Database
+
+Driver -> UnitOfWork: completeRide(rideId)
+activate UnitOfWork
+
+== Load Objects ==
+
+UnitOfWork -> RideDataMapper: findById(rideId)
+activate RideDataMapper
+RideDataMapper -> Database: SELECT * FROM ride WHERE id = ?
+activate Database
+Database --> RideDataMapper: ride data
+deactivate Database
+RideDataMapper -> Ride: Ride (id, rider, driver, fare, status, ...)
+deactivate RideDataMapper
+activate Ride
+Ride --> UnitOfWork: ride
+deactivate Ride
+
+UnitOfWork -> WalletDataMapper: findByUserId(riderId)
+activate WalletDataMapper
+WalletDataMapper -> Database: SELECT * FROM wallet WHERE user_id = ?
+activate Database
+Database --> WalletDataMapper: wallet data
+deactivate Database
+WalletDataMapper -> RiderWallet: Wallet (id, balance, currency, user_id)
+deactivate WalletDataMapper
+activate RiderWallet
+RiderWallet --> UnitOfWork: riderWallet
+deactivate RiderWallet
+
+UnitOfWork -> WalletDataMapper: findByUserId(driverId)
+activate WalletDataMapper
+WalletDataMapper -> Database: SELECT * FROM wallet WHERE user_id = ?
+activate Database
+Database --> WalletDataMapper: wallet data
+deactivate Database
+WalletDataMapper -> DriverWallet: Wallet (id, balance, currency, user_id)
+note right: Reconstruct from DB data
+deactivate WalletDataMapper
+activate DriverWallet
+DriverWallet --> UnitOfWork: driverWallet
+deactivate DriverWallet
+
+== Modify Objects ==
+
+UnitOfWork -> Ride: updateStatus(COMPLETED)
+activate Ride
+Ride -> Ride: validateTransition\n(newStatus)
+Ride --> UnitOfWork: success
+deactivate Ride
+
+UnitOfWork -> RiderWallet: deductFunds(fareAmount)
+activate RiderWallet
+RiderWallet -> RiderWallet: hasSufficientFunds\n(amount)\nbalance -= fareAmount
+RiderWallet --> UnitOfWork: success
+deactivate RiderWallet
+
+UnitOfWork -> DriverWallet: addFunds(fareAmount)
+activate DriverWallet
+DriverWallet -> DriverWallet: balance += fareAmount
+DriverWallet --> UnitOfWork: success
+deactivate DriverWallet
+
+UnitOfWork -> PaymentRecord: new PaymentRecord(fareAmount, currency, rideId)
+activate PaymentRecord
+PaymentRecord -> PaymentRecord: validatePayment()
+PaymentRecord --> UnitOfWork: paymentRecord
+deactivate PaymentRecord
+
+== Commit Unit of Work ==
+
+UnitOfWork -> RideDataMapper: updateRideStatus(rideId, ENROUTE, COMPLETED, conn)
+activate RideDataMapper
+RideDataMapper -> Database: UPDATE ride SET status = 'COMPLETED'\nWHERE id = ? AND status = 'ENROUTE'
+activate Database
+alt Concurrent modification detected
+    Database --> RideDataMapper: rows = 0
+    RideDataMapper --> UnitOfWork: conn.rollback()
+    UnitOfWork --> Driver: ServiceResult.failure()
+else Success
+    Database --> RideDataMapper: rows = 1
+    deactivate Database
+    RideDataMapper --> UnitOfWork: success
+    deactivate RideDataMapper
+end
+
+UnitOfWork -> WalletDataMapper: updateBalance(riderId, riderWallet.getBalance(), conn)
+activate WalletDataMapper
+WalletDataMapper -> Database: UPDATE wallet SET balance = ?\nWHERE user_id = ?
+activate Database
+Database --> WalletDataMapper: rows = 1
+deactivate Database
+WalletDataMapper --> UnitOfWork: success
+deactivate WalletDataMapper
+
+UnitOfWork -> WalletDataMapper: updateBalance(driverId, driverWallet.getBalance(), conn)
+activate WalletDataMapper
+WalletDataMapper -> Database: UPDATE wallet SET balance = ?\nWHERE user_id = ?
+activate Database
+Database --> WalletDataMapper: rows = 1
+deactivate Database
+WalletDataMapper --> UnitOfWork: success
+deactivate WalletDataMapper
+
+UnitOfWork -> PaymentRecordDataMapper: save(paymentRecord, conn)
+activate PaymentRecordDataMapper
+PaymentRecordDataMapper -> Database: INSERT INTO payment_record\n(id, amount, paid_at, ride_id)\nVALUES (?, ?, ?, ?, ?)
+activate Database
+Database --> PaymentRecordDataMapper: rows = 1
+deactivate Database
+PaymentRecordDataMapper --> UnitOfWork: success
+deactivate PaymentRecordDataMapper
+
+UnitOfWork --> Driver: ServiceResult.success(ride, \n"Ride completed successfully")
+deactivate UnitOfWork
+deactivate Ride
+deactivate RiderWallet
+deactivate DriverWallet
+deactivate PaymentRecord
+
+@enduml

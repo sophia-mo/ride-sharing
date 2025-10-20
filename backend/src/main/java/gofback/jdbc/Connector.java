@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import io.github.cdimascio.dotenv.Dotenv;
 
 public class Connector {
+    private static com.zaxxer.hikari.HikariDataSource dataSource;
     private static final String PROPERTY_DB_URL = "DB_URL";
     private static final String PROPERTY_DB_USERNAME = "DB_USERNAME";
     private static final String PROPERTY_DB_PASSWORD = "DB_PASSWORD";
@@ -90,36 +91,24 @@ public class Connector {
         return getEnvVar(PROPERTY_ENVIRONMENT, "production");
     }
     
-    public static Connection getConnection() throws SQLException {
-//         printProperties();
-        try {
-            // Load the PostgreSQL JDBC driver
-            Class.forName("org.postgresql.Driver");
-        } catch (ClassNotFoundException e) {
-            System.err.println("PostgreSQL JDBC driver not found.");
-            e.printStackTrace();
-            throw new SQLException("PostgreSQL JDBC driver not found", e);
+    public static synchronized Connection getConnection() throws SQLException {
+        if (dataSource == null) {
+            initPool();
         }
-
-        // Configuration loaded from environment variables
-
-        // Build connection URL and properties
-        String url = buildConnectionUrl();
-        Properties props = buildConnectionProperties();
-
-        Connection connection = DriverManager.getConnection(url, props);
-
-        // Set search_path after connection for Neon compatibility
+        Connection connection = dataSource.getConnection();
         String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
         if (schema != null && !schema.isEmpty()) {
-            try (Statement stmt = connection.createStatement()) {
-                stmt.execute("SET search_path TO " + schema + ", public");
+            try {
+                connection.setSchema(schema);
             } catch (SQLException e) {
-                System.err.println("Warning: Could not set search_path: " + e.getMessage());
-                // Don't throw - continue with connection
+                // Fallback for drivers not supporting setSchema reliably
+                try (Statement stmt = connection.createStatement()) {
+                    stmt.execute("SET search_path TO " + schema + ", public");
+                } catch (SQLException ignored) {
+                    // leave as is; caller may still succeed if fully qualified
+                }
             }
         }
-
         return connection;
     }
     
@@ -150,7 +139,8 @@ public class Connector {
         String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
         if (schema != null && !schema.isEmpty()) {
             props.setProperty("currentSchema", schema);
-            // Note: Neon doesn't support search_path in options, will set it after connection
+            // Do NOT set 'options' for Neon pooler (unsupported). We enforce schema via
+            // connectionInitSql and per-borrow setSchema fallback.
         }
         
         // Get SSL settings from environment variables
@@ -163,6 +153,50 @@ public class Connector {
         return props;
     }
     
+    private static void initPool() {
+        try {
+            Class.forName("org.postgresql.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException("PostgreSQL JDBC driver not found", e);
+        }
+
+        String url = buildConnectionUrl();
+        Properties props = buildConnectionProperties();
+
+        com.zaxxer.hikari.HikariConfig config = new com.zaxxer.hikari.HikariConfig();
+        config.setJdbcUrl(url);
+        config.setUsername(props.getProperty("user"));
+        config.setPassword(props.getProperty("password"));
+
+        // Pool sizing – keep conservative to avoid Neon connection limits
+        config.setMaximumPoolSize(Integer.parseInt(System.getProperty("DB_POOL_MAX", System.getenv().getOrDefault("DB_POOL_MAX", "20"))));
+        config.setMinimumIdle(Integer.parseInt(System.getProperty("DB_POOL_MIN", System.getenv().getOrDefault("DB_POOL_MIN", "2"))));
+        config.setIdleTimeout(30000);
+        config.setConnectionTimeout(15000);
+        config.setValidationTimeout(5000);
+        // Leak detection: log stack traces for connections held > 10s
+        config.setLeakDetectionThreshold(10000);
+
+        // Ensure schema is set per connection
+        String schema = getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");
+        if (schema != null && !schema.isEmpty()) {
+            config.setConnectionInitSql("SET search_path TO " + schema + ", public");
+            // Also pass JDBC currentSchema to driver so pooled connections retain it
+            config.addDataSourceProperty("currentSchema", schema);
+        }
+
+        // Pass through all driver properties EXCEPT 'options' which Neon pooler rejects
+        for (String name : props.stringPropertyNames()) {
+            if ("options".equalsIgnoreCase(name)) continue;
+            String value = props.getProperty(name);
+            if (value != null) config.addDataSourceProperty(name, value);
+        }
+
+        // Validation query to fail fast if connections lose schema
+        config.setConnectionTestQuery("SELECT 1");
+
+        dataSource = new com.zaxxer.hikari.HikariDataSource(config);
+    }
 
     public static String getConfiguredSchema() {
         return getEnvVar(PROPERTY_DB_SCHEMA, "gof_ride_share");

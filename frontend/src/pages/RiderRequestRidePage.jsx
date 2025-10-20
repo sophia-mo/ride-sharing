@@ -15,36 +15,40 @@ import { API_ENDPOINTS } from '../config/api';
 import useAppStore from '../store/useAppStore';
 import { authenticatedFetch } from '../utils/apiClient';
 
-// Simple custom popup component
+// Simple custom popup component with centered overlay
 const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
   if (!isOpen) return null;
 
   return (
     <Portal>
+      {/* Backdrop overlay */}
       <Box
         position="fixed"
         top="0"
         left="0"
         width="100vw"
         height="100vh"
-        backgroundColor="rgba(0, 0, 0, 0.5)"
+        backgroundColor="rgba(0, 0, 0, 0.6)"
         display="flex"
         alignItems="center"
         justifyContent="center"
-        zIndex="9999"
+        zIndex="modal"
         onClick={onClose}
       >
+        {/* Dialog content - centered */}
         <Box
-          bg="bg.panel"
-          borderRadius="md"
+          bg="white"
+          _dark={{ bg: "gray.800" }}
+          borderRadius="lg"
           padding="6"
           maxWidth="500px"
-          minWidth="300px"
+          minWidth="320px"
           boxShadow="2xl"
           onClick={(e) => e.stopPropagation()}
+          mx="4"
         >
           {title && (
-            <Box mb="4" pb="2" borderBottom="1px solid" borderColor="gray.200">
+            <Box mb="4" pb="3" borderBottom="1px solid" borderColor="gray.200" _dark={{ borderColor: "gray.600" }}>
               <Text fontSize="xl" fontWeight="bold">
                 {title}
               </Text>
@@ -54,7 +58,7 @@ const SimplePopup = ({ isOpen, onClose, title, children, footerButtons }) => {
             {children}
           </Box>
           {footerButtons && (
-            <Box pt="4" borderTop="1px solid" borderColor="gray.200">
+            <Box pt="4" borderTop="1px solid" borderColor="gray.200" _dark={{ borderColor: "gray.600" }}>
               <HStack spacing="3" justifyContent="flex-end">
                 {footerButtons}
               </HStack>
@@ -75,8 +79,10 @@ const RiderRequestRidePage = () => {
   const [confirmDialog, setConfirmDialog] = useState({ open: false, fare: 0, zoneDescription: '' });
   const [errorDialog, setErrorDialog] = useState({ open: false, message: '' });
   const [successDialog, setSuccessDialog] = useState({ open: false, message: '' });
+  const [cancelDialog, setCancelDialog] = useState({ open: false, rideId: '', pickup: '', destination: '' });
   const [isLoadingRides, setIsLoadingRides] = useState(true);
   const [isRequestingRide, setIsRequestingRide] = useState(false);
+  const [isCancellingRide, setIsCancellingRide] = useState(false);
   const [rides, setRides] = useState([]);
 
   // Scheduling options
@@ -229,12 +235,54 @@ const RiderRequestRidePage = () => {
     }
   };
 
+  const handleCancelRide = async () => {
+    setIsCancellingRide(true);
+
+    try {
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.CANCEL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          rideId: cancelDialog.rideId
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Close cancel dialog
+        setCancelDialog({ open: false, rideId: '', pickup: '', destination: '' });
+
+        // Show success message
+        setSuccessDialog({
+          open: true,
+          message: 'Your ride has been cancelled successfully.'
+        });
+
+        // Refresh ride history
+        await fetchRideHistory();
+      } else {
+        // Close cancel dialog and show error
+        setCancelDialog({ open: false, rideId: '', pickup: '', destination: '' });
+        setErrorDialog({ open: true, message: data.error || 'Failed to cancel ride' });
+      }
+    } catch (error) {
+      // Close cancel dialog and show error
+      setCancelDialog({ open: false, rideId: '', pickup: '', destination: '' });
+      setErrorDialog({ open: true, message: 'Network error: Unable to cancel ride' });
+    } finally {
+      setIsCancellingRide(false);
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'REQUESTED': return 'orange.500';
       case 'ACCEPTED': return 'green.500';
       case 'ENROUTE': return 'blue.500';
-      case 'COMPLETED': return 'green.600';
+      case 'COMPLETED': return 'purple.500';
       case 'CANCELLED': return 'red.500';
       default: return 'gray.500';
     }
@@ -388,15 +436,6 @@ const RiderRequestRidePage = () => {
 
                       <HStack>
                         <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                          Duration:
-                        </Text>
-                        <Text fontSize="sm">
-                          ~{ride.estimatedDuration} minutes
-                        </Text>
-                      </HStack>
-
-                      <HStack>
-                        <Text fontSize="sm" fontWeight="medium" color="gray.600">
                           Status:
                         </Text>
                         <Text
@@ -409,17 +448,33 @@ const RiderRequestRidePage = () => {
                         </Text>
                       </HStack>
 
-                      {ride.driverId && (
+                      {ride.driverName && (
                         <HStack>
                           <Text fontSize="sm" fontWeight="medium" color="gray.600">
                             Driver:
                           </Text>
                           <Text fontSize="sm">
-                            {ride.driverId}
+                            {ride.driverName}
                           </Text>
                         </HStack>
                       )}
                     </VStack>
+
+                    {/* Cancel button for REQUESTED and ACCEPTED rides */}
+                    {(ride.status === 'REQUESTED' || ride.status === 'ACCEPTED') && (
+                      <Button
+                        colorScheme="red"
+                        size="sm"
+                        onClick={() => setCancelDialog({
+                          open: true,
+                          rideId: ride.id,
+                          pickup: ride.pickupPostcode,
+                          destination: ride.destinationPostcode
+                        })}
+                      >
+                        Cancel Ride
+                      </Button>
+                    )}
                   </VStack>
                 </Card.Body>
               </Card.Root>
@@ -427,6 +482,40 @@ const RiderRequestRidePage = () => {
           </SimpleGrid>
         )}
       </VStack>
+
+      {/* Cancel Confirmation Dialog */}
+      <SimplePopup
+        isOpen={cancelDialog.open}
+        onClose={() => setCancelDialog({ open: false, rideId: '', pickup: '', destination: '' })}
+        title="Cancel Ride"
+        footerButtons={[
+          <Button
+            key="no"
+            variant="outline"
+            disabled={isCancellingRide}
+            onClick={() => setCancelDialog({ open: false, rideId: '', pickup: '', destination: '' })}
+          >
+            No, Keep Ride
+          </Button>,
+          <Button
+            key="yes"
+            colorScheme="red"
+            onClick={handleCancelRide}
+            disabled={isCancellingRide}
+          >
+            {isCancellingRide ? 'Cancelling...' : 'Yes, Cancel Ride'}
+          </Button>
+        ]}
+      >
+        <VStack spacing={3} align="stretch">
+          <Text>Are you sure you want to cancel this ride?</Text>
+          <Text>From: {cancelDialog.pickup}</Text>
+          <Text>To: {cancelDialog.destination}</Text>
+          <Text color="red.600" fontSize="sm" fontWeight="medium">
+            This action cannot be undone.
+          </Text>
+        </VStack>
+      </SimplePopup>
 
       <SimplePopup
         isOpen={confirmDialog.open}

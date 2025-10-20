@@ -1,5 +1,6 @@
 package gofback.service;
 
+import gofback.datasource.DriverDataMapper;
 import gofback.datasource.RiderDataMapper;
 import gofback.datasource.RideDataMapper;
 import gofback.domain.Rider;
@@ -21,7 +22,8 @@ public class RiderService {
 
     public RiderService() {
         this.riderDataMapper = new RiderDataMapper();
-        this.rideDataMapper = new RideDataMapper();
+        DriverDataMapper driverDataMapper = new DriverDataMapper();
+        this.rideDataMapper = new RideDataMapper(this.riderDataMapper, driverDataMapper);
     }
 
     // Constructor for testing with dependency injection
@@ -154,6 +156,7 @@ public class RiderService {
 
             // Get rider's ride history
             List<Ride> rides = rideDataMapper.getRidesByRiderId(riderId);
+            rider.attachRideHistory(rides);
 
             // Create enhanced response object
             RiderWithHistory riderWithHistory = new RiderWithHistory(rider, rides);

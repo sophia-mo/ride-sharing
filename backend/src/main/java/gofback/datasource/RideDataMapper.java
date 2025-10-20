@@ -10,8 +10,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import gofback.domain.Driver;
 import gofback.domain.Ride;
 import gofback.domain.RideStatus;
+import gofback.domain.Rider;
 import gofback.jdbc.Connector;
 
 /**
@@ -19,6 +21,18 @@ import gofback.jdbc.Connector;
  * Implements Data Mapper pattern with explicit object-relational mapping.
  */
 public class RideDataMapper {
+
+    private final RiderDataMapper riderDataMapper;
+    private final DriverDataMapper driverDataMapper;
+
+    public RideDataMapper() {
+        this(new RiderDataMapper(), new DriverDataMapper());
+    }
+
+    public RideDataMapper(RiderDataMapper riderDataMapper, DriverDataMapper driverDataMapper) {
+        this.riderDataMapper = riderDataMapper;
+        this.driverDataMapper = driverDataMapper;
+    }
 
     /**
      * Save a new ride to the database
@@ -147,6 +161,37 @@ public class RideDataMapper {
     }
 
     /**
+     * Check if rider has any active rides (REQUESTED, ACCEPTED, or ENROUTE).
+     * Business rule: A rider can only have one active ride at a time.
+     *
+     * @param riderId The rider's ID
+     * @return true if rider has at least one active ride, false otherwise
+     */
+    public boolean hasActiveRides(String riderId) {
+        String sql = """
+            SELECT COUNT(*) as count FROM ride
+            WHERE rider_id = ? AND status IN ('REQUESTED', 'ACCEPTED', 'ENROUTE')
+        """;
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, riderId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                int count = rs.getInt("count");
+                return count > 0;
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error checking active rides for rider: " + e.getMessage());
+        }
+
+        return false;
+    }
+
+    /**
      * Get all rides for a specific driver
      */
     public List<Ride> getRidesByDriverId(String driverId) {
@@ -179,22 +224,39 @@ public class RideDataMapper {
 
     /**
      * Update ride status only (optimized for status changes)
+     * Includes concurrency control - validates current status before updating
+     * @return number of rows affected (0 if status already changed)
      */
-    public boolean updateRideStatus(String rideId, RideStatus newStatus) {
-        String sql = "UPDATE ride SET status = ? WHERE id = ?";
+    public int updateRideStatus(String rideId, RideStatus currentStatus, RideStatus newStatus) {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status = ?";
 
         try (Connection conn = Connector.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, newStatus.name());
             stmt.setString(2, rideId);
+            stmt.setString(3, currentStatus.name());
 
-            int result = stmt.executeUpdate();
-            return result > 0;
+            return stmt.executeUpdate();
 
         } catch (SQLException e) {
             System.err.println("Error updating ride status: " + e.getMessage());
-            return false;
+            return 0;
+        }
+    }
+
+    /**
+     * Update ride status using provided connection (for transaction support)
+     */
+    public int updateRideStatus(String rideId, RideStatus currentStatus, RideStatus newStatus, Connection conn) throws SQLException {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newStatus.name());
+            stmt.setString(2, rideId);
+            stmt.setString(3, currentStatus.name());
+
+            return stmt.executeUpdate();
         }
     }
 
@@ -218,6 +280,30 @@ public class RideDataMapper {
         } catch (SQLException e) {
             System.err.println("Error accepting ride: " + e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * Cancel a ride if it's in REQUESTED or ACCEPTED status
+     * Includes concurrency control - only cancels if ride is still pending
+     * @return number of rows affected (0 if ride status changed or already enroute)
+     */
+    public int cancelRideIfPending(String rideId) {
+        String sql = "UPDATE ride SET status = ? WHERE id = ? AND status IN (?, ?)";
+
+        try (Connection conn = Connector.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, RideStatus.CANCELLED.name());
+            stmt.setString(2, rideId);
+            stmt.setString(3, RideStatus.REQUESTED.name());
+            stmt.setString(4, RideStatus.ACCEPTED.name());
+
+            return stmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Error cancelling ride: " + e.getMessage());
+            return 0;
         }
     }
 
@@ -271,8 +357,20 @@ public class RideDataMapper {
         RideStatus status = RideStatus.valueOf(rs.getString("status"));
         String driverId = rs.getString("driver_id"); // Can be null
 
-        return new Ride(id, riderId, pickupPostcode, destinationPostcode,
-                       fareEstimate, requestedAt, status, driverId);
+        Rider rider = riderDataMapper.findById(riderId);
+        if (rider == null) {
+            throw new IllegalStateException("Rider not found for ride_id=" + id);
+        }
+
+        Driver driver = null;
+        if (driverId != null) {
+            driver = driverDataMapper.findById(driverId);
+        }
+
+        Ride ride = new Ride(id, rider, pickupPostcode, destinationPostcode,
+                       fareEstimate, requestedAt, status, driver);
+        rider.addRide(ride);
+        return ride;
     }
 
     /**

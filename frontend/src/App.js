@@ -9,7 +9,9 @@ import RiderHomePage from './pages/RiderHomePage';
 import RiderRequestRidePage from './pages/RiderRequestRidePage';
 import DriverAvailabilityPage from './pages/DriverAvailabilityPage';
 import DriverViewRidesPage from './pages/DriverViewRidesPage';
+import DriverCompletedRidesPage from './pages/DriverCompletedRidesPage';
 import RideAcceptedPage from './pages/RideAcceptedPage';
+import WalletPage from './pages/WalletPage';
 import useAppStore from './store/useAppStore';
 
 function App() {
@@ -106,6 +108,16 @@ function App() {
               }
             />
             <Route
+              path="/driver/completed-rides"
+              element={
+                isAuthenticated && userRole === 'driver' ? (
+                  <DriverCompletedRidesPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
               path="/rider/request"
               element={
                 isAuthenticated && userRole === 'rider' ? (
@@ -116,10 +128,30 @@ function App() {
               }
             />
             <Route
+              path="/rider/ride-history"
+              element={
+                isAuthenticated && userRole === 'rider' ? (
+                  <DriverCompletedRidesPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
               path="/driver/ride-accepted"
               element={
                 isAuthenticated && userRole === 'driver' ? (
                   <RideAcceptedPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/wallet"
+              element={
+                isAuthenticated ? (
+                  <WalletPage />
                 ) : (
                   <Navigate to="/" replace />
                 )
