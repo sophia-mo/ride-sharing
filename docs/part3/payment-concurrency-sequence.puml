@@ -1,0 +1,109 @@
+@startuml Payment Concurrency Control - Pessimistic Locking
+title Payment Concurrency Control with Pessimistic Locking
+
+actor Driver
+participant RideService
+participant LockManager
+participant "Wallet (Rider)" as RiderWallet
+participant "Wallet (Driver)" as DriverWallet
+participant WalletDataMapper
+participant "PaymentRecord\nDataMapper" as PaymentRecordDataMapper
+database Database
+
+Driver -> RideService: completeRide(rideId)
+activate RideService
+
+== Acquire Pessimistic Locks ==
+RideService -> LockManager: acquireLockWithTimeout\n("wallet:" + riderId, owner, timeout, retries)
+activate LockManager
+LockManager -> LockManager: lockMap.putIfAbsent\n("wallet:" + riderId, owner)
+
+alt Lock Available
+    LockManager --> RideService: Rider Wallet Lock Acquired
+else Lock Held by Another Thread
+    LockManager -> LockManager: Wait and retry with\nexponential backoff
+    alt Max Retries Exceeded
+        LockManager --> RideService: ConcurrencyException
+        RideService --> Driver: "Rider wallet is busy. Try again."
+    else Lock Acquired After Retry
+        LockManager --> RideService: Rider Wallet Lock Acquired
+        deactivate LockManager
+    end
+end
+
+RideService -> LockManager: acquireLockWithTimeout\n("wallet:" + driverId, owner, timeout, retries)
+activate LockManager
+LockManager -> LockManager: lockMap.putIfAbsent\n("wallet:" + driverId, owner)
+LockManager --> RideService: Driver Wallet Lock Acquired
+deactivate LockManager
+
+== Begin Transaction ==
+RideService -> Database: conn.setAutoCommit(false)
+activate Database
+RideService -> WalletDataMapper: findByUserId(riderId)
+activate WalletDataMapper
+WalletDataMapper -> Database: SELECT * FROM wallet WHERE user_id = ?
+Database --> WalletDataMapper: Rider wallet data
+WalletDataMapper -> RiderWallet: Wallet (id, balance, currency, userId)
+activate RiderWallet
+WalletDataMapper --> RideService: riderWallet
+deactivate WalletDataMapper
+
+RideService -> WalletDataMapper: findByUserId(driverId)
+activate WalletDataMapper
+WalletDataMapper -> Database: SELECT * FROM wallet WHERE user_id = ?
+Database --> WalletDataMapper: Driver wallet data
+WalletDataMapper -> DriverWallet: Wallet (id, balance,\ncurrency, userId)
+activate DriverWallet
+WalletDataMapper --> RideService: driverWallet
+deactivate WalletDataMapper
+
+== Process Payment (Protected by Locks) ==
+
+RideService -> RiderWallet: deductFunds(fareAmount)
+RiderWallet -> RiderWallet: balance -= fareAmount
+RiderWallet --> RideService: true
+deactivate RiderWallet
+
+RideService -> WalletDataMapper: updateBalance(riderId, riderWallet.getBalance(), conn)
+activate WalletDataMapper
+WalletDataMapper -> Database: UPDATE wallet SET balance = ?\nWHERE user_id = ?
+Database --> WalletDataMapper: 1 row updated
+WalletDataMapper --> RideService: success
+deactivate WalletDataMapper
+
+RideService -> DriverWallet: addFunds(fareAmount)
+DriverWallet -> DriverWallet: balance += fareAmount
+DriverWallet --> RideService: success
+deactivate DriverWallet
+
+RideService -> WalletDataMapper: updateBalance(driverId, driverWallet.getBalance(), conn)
+activate WalletDataMapper
+WalletDataMapper -> Database: UPDATE wallet SET balance = ?\nWHERE user_id = ?
+Database --> WalletDataMapper: 1 row updated
+WalletDataMapper --> RideService: success
+deactivate WalletDataMapper
+
+RideService -> PaymentRecordDataMapper: save(paymentRecord, conn)
+activate PaymentRecordDataMapper
+PaymentRecordDataMapper -> Database: INSERT INTO payment_record\n(id, amount, paid_at, ride_id)\nVALUES (?, ?, ?, ?, ?)
+Database --> PaymentRecordDataMapper: 1 row inserted
+PaymentRecordDataMapper --> RideService: success
+deactivate PaymentRecordDataMapper
+
+== Commit Transaction ==
+
+RideService -> Database: conn.commit()
+
+== Release Pessimistic Locks ==
+
+RideService -> LockManager: releaseLock("wallet:" + driverId, owner)
+activate LockManager
+LockManager -> LockManager: lockMap.remove\n("wallet:" + driverId)
+RideService -> LockManager: releaseLock("wallet:" + riderId, owner)
+LockManager -> LockManager: lockMap.remove\n("wallet:" + riderId)
+RideService --> Driver: "Ride completed. \nPayment processed."
+deactivate LockManager
+deactivate RideService
+
+@enduml

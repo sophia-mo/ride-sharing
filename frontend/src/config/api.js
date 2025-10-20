@@ -46,7 +46,8 @@ export const API_ENDPOINTS = {
         AVAILABLE: (driverId) => `${API_BASE_URL}/rides?action=available&driverId=${driverId}`,
         ACCEPT: `${API_BASE_URL}/rides?action=accept`,
         UPDATE_STATUS: `${API_BASE_URL}/rides?action=update-status`,
-        CANCEL: `${API_BASE_URL}/rides?action=cancel`
+        CANCEL: `${API_BASE_URL}/rides?action=cancel`,
+        COMPLETE: `${API_BASE_URL}/rides?action=complete`
     }
 };
 

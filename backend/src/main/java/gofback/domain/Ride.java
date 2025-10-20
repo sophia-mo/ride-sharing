@@ -211,21 +211,6 @@ public class Ride {
         return status == RideStatus.REQUESTED;
     }
 
-    /**
-     * Business logic: Get estimated duration
-     */
-    public int getEstimatedDurationMinutes() {
-        // Simple business rule based on fare
-        if (fareEstimate.compareTo(new BigDecimal("500")) >= 0) {
-            return 300; // Interstate: 5 hours
-        } else if (fareEstimate.compareTo(new BigDecimal("220")) >= 0) {
-            return 180; // Regional: 3 hours
-        } else if (fareEstimate.compareTo(new BigDecimal("60")) >= 0) {
-            return 45;  // Airport: 45 minutes
-        } else {
-            return 30;  // Metro: 30 minutes
-        }
-    }
 
     /**
      * Helper method to extract day of week from request time

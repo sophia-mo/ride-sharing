@@ -164,14 +164,13 @@ const DriverViewRidesPage = () => {
     setIsCompleting(true);
 
     try {
-      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.UPDATE_STATUS, {
+      const response = await authenticatedFetch(API_ENDPOINTS.RIDES.COMPLETE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
-          rideId: rideId,
-          status: 'COMPLETED'
+          rideId: rideId
         })
       });
 
@@ -183,7 +182,7 @@ const DriverViewRidesPage = () => {
         setSuccessDialog({
           open: true,
           title: 'Ride Completed',
-          message: 'The ride has been completed successfully!'
+          message: 'The ride has been completed successfully! Payment has been processed.'
         });
       } else {
         setErrorDialog({
@@ -345,10 +344,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>
@@ -408,10 +407,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration || 'N/A'} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>
@@ -471,10 +470,10 @@ const DriverViewRidesPage = () => {
 
                             <HStack>
                               <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                                Duration:
+                                Rider:
                               </Text>
                               <Text fontSize="sm">
-                                ~{ride.estimatedDuration || 'N/A'} minutes
+                                {ride.riderName || 'N/A'}
                               </Text>
                             </HStack>
                           </VStack>
@@ -518,7 +517,14 @@ const DriverViewRidesPage = () => {
       {/* Success Dialog */}
       <DialogRoot open={successDialog.open} onOpenChange={(e) => setSuccessDialog({ open: e.open, message: '', title: '' })}>
         <DialogBackdrop />
-        <DialogContent>
+        <DialogContent
+          position="fixed"
+          top="50%"
+          left="50%"
+          transform="translate(-50%, -50%)"
+          maxWidth="500px"
+          width="90%"
+        >
           <DialogHeader>
             <DialogTitle>{successDialog.title}</DialogTitle>
           </DialogHeader>

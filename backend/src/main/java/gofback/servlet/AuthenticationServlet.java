@@ -238,30 +238,20 @@ public class AuthenticationServlet extends HttpServlet {
             }
 
             if (userCreated) {
-                // Create wallet for new user with initial balance of AUD 100.00
-                try {
-                    boolean walletCreated = walletDataMapper.createWalletForUser(
-                        userId,
-                        new BigDecimal("100.00"),
-                        "AUD"
-                    );
-
-                    if (!walletCreated) {
-                        // Log warning but don't fail registration if wallet creation fails
-                        System.err.println("Warning: Failed to create wallet for user " + userId);
-                    }
-                } catch (Exception e) {
-                    // Log warning but don't fail registration if wallet creation fails
-                    System.err.println("Warning: Error creating wallet for user " + userId + ": " + e.getMessage());
-                }
-
+                // Wallet is already created by RiderDataMapper/DriverDataMapper.saveRiderWithUserData()
                 sendSuccessResponse(response, 201, createUserResponse(newUser), "User registered successfully");
             } else {
                 sendErrorResponse(response, 500, "Failed to register user");
             }
 
         } catch (Exception e) {
-            sendErrorResponse(response, 500, "Registration failed: " + e.getMessage());
+            // Check if this is a unique constraint violation (concurrent registration of same email)
+            String errorMsg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+            if (errorMsg.contains("unique") || errorMsg.contains("duplicate") || errorMsg.contains("already exists")) {
+                sendErrorResponse(response, 409, "User with this email already exists");
+            } else {
+                sendErrorResponse(response, 500, "Registration failed: " + e.getMessage());
+            }
         }
     }
 

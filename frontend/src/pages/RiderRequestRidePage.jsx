@@ -282,7 +282,7 @@ const RiderRequestRidePage = () => {
       case 'REQUESTED': return 'orange.500';
       case 'ACCEPTED': return 'green.500';
       case 'ENROUTE': return 'blue.500';
-      case 'COMPLETED': return 'green.600';
+      case 'COMPLETED': return 'purple.500';
       case 'CANCELLED': return 'red.500';
       default: return 'gray.500';
     }
@@ -436,15 +436,6 @@ const RiderRequestRidePage = () => {
 
                       <HStack>
                         <Text fontSize="sm" fontWeight="medium" color="gray.600">
-                          Duration:
-                        </Text>
-                        <Text fontSize="sm">
-                          ~{ride.estimatedDuration} minutes
-                        </Text>
-                      </HStack>
-
-                      <HStack>
-                        <Text fontSize="sm" fontWeight="medium" color="gray.600">
                           Status:
                         </Text>
                         <Text
@@ -457,13 +448,13 @@ const RiderRequestRidePage = () => {
                         </Text>
                       </HStack>
 
-                      {ride.driverId && (
+                      {ride.driverName && (
                         <HStack>
                           <Text fontSize="sm" fontWeight="medium" color="gray.600">
                             Driver:
                           </Text>
                           <Text fontSize="sm">
-                            {ride.driverId}
+                            {ride.driverName}
                           </Text>
                         </HStack>
                       )}

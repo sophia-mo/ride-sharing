@@ -435,7 +435,7 @@ public class RiderServlet extends HttpServlet {
         return String.format(
             "{\"id\":\"%s\",\"pickupPostcode\":\"%s\",\"destinationPostcode\":\"%s\"," +
             "\"fareEstimate\":%.2f,\"requestedAt\":\"%s\",\"status\":\"%s\"," +
-            "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\",\"estimatedDuration\":%d}",
+            "\"formattedFare\":\"%s\",\"formattedRequestTime\":\"%s\"}",
             escapeJson(ride.getId()),
             escapeJson(ride.getPickupPostcode()),
             escapeJson(ride.getDestinationPostcode()),
@@ -443,8 +443,7 @@ public class RiderServlet extends HttpServlet {
             escapeJson(ride.getRequestedAt().toString()),
             escapeJson(ride.getStatus().name()),
             escapeJson(ride.getFormattedFare()),
-            escapeJson(ride.getFormattedRequestTime()),
-            ride.getEstimatedDurationMinutes()
+            escapeJson(ride.getFormattedRequestTime())
         );
     }
 
