@@ -14,6 +14,7 @@ import { BiWallet, BiPlus } from 'react-icons/bi';
 import useAppStore from '../store/useAppStore';
 import { authenticatedFetch } from '../utils/apiClient';
 import { toaster } from '../components/ui/toaster';
+import { API_BASE_URL } from '../config/api';
 
 const WalletPage = () => {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ const WalletPage = () => {
     try {
       setLoading(true);
       console.log('Fetching wallet for user:', user.id);
-      const response = await authenticatedFetch(`http://localhost:8080/api/wallet?action=view&userId=${user.id}`);
+      const response = await authenticatedFetch(`${API_BASE_URL}/wallet?action=view&userId=${user.id}`);
       console.log('Wallet response status:', response.status);
       const data = await response.json();
       console.log('Wallet data:', data);
@@ -81,7 +82,7 @@ const WalletPage = () => {
     try {
       setAddingFunds(true);
       const response = await authenticatedFetch(
-        `http://localhost:8080/api/wallet?action=add-funds&userId=${user.id}&amount=${amountValue}`,
+        `${API_BASE_URL}/wallet?action=add-funds&userId=${user.id}&amount=${amountValue}`,
         { method: 'POST' }
       );
       const data = await response.json();
